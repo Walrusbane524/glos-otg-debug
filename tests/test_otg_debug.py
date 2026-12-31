@@ -349,6 +349,12 @@ class OtgDebugTests(unittest.TestCase):
             cls.bb_dir = os.path.join(cls.tmp, "bb")
             os.makedirs(cls.bb_dir)
             subprocess.run([BUSYBOX, "--install", "-s", cls.bb_dir], check=True)
+            # Algumas versoes do pacote busybox (Ubuntu) nao instalam o link
+            # "busybox" entre os applets; garanta o comando e o sh usados aqui.
+            for _applet in ("busybox", "sh"):
+                _link = os.path.join(cls.bb_dir, _applet)
+                if not os.path.lexists(_link):
+                    os.symlink(os.path.abspath(BUSYBOX), _link)
 
     @classmethod
     def tearDownClass(cls):
