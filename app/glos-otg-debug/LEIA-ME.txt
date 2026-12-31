@@ -57,7 +57,8 @@ LIMITS
   GA36-MB/R36S.
 - If MUSB_MODO_HOST appears, the OTG controller stayed stuck in host mode
   (kernel log has VBUS_ERROR in a_wait_vrise, UDC is "not attached" and no
-  snapshot succeeded or reached configured; on A33 the DT lacks PH8
+  snapshot succeeded or showed an attached UDC (powered/configured/etc.); on
+  A33 the DT lacks PH8
   configured with bias-pull-up). It is not a cable failure, and MTP/network
   never attach while MUSB is in host mode.
 - REDE_OK requires usb0 with carrier, IP 192.168.36.1, udhcpd and dropbear

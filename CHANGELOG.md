@@ -6,7 +6,8 @@
   `MUSB HDRC host driver` line also appears at boot on a healthy device
   (MUSB dual-role); the decisive evidence is now
   `VBUS_ERROR in a_wait_vrise` **and** UDC `not attached`, with no snapshot
-  OK or with UDC `configured`/`attached`. If the UDC reached `configured`,
+  OK and no snapshot with an attached UDC (`powered`, `default`, `addressed`,
+  `configured`, `suspended`, `attached`). If the UDC became attached,
   the failure is reported as the actual service problem (e.g. `UMTPRD_PARADO`),
   not as host mode. The host-mode evidence in `issue.md` is only included when
   the `MUSB_MODO_HOST` finding exists.
@@ -15,11 +16,12 @@
   shows `MTP_OK` in both MTP snapshots, `REDE_OK` in network mode (usb0 with
   carrier=1, 192.168.36.1, udhcpd/udhcpc/dropbear) and UDC `configured`; SSH
   authenticated over the USB network and the owner confirmed MTP and SSH work.
-- New test scenarios (24 total): `MUSB HDRC host driver` in dmesg or
+- New test scenarios (25 total): `MUSB HDRC host driver` in dmesg or
   `/var/log/messages` without `VBUS_ERROR in a_wait_vrise` does not report
   `MUSB_MODO_HOST`; `VBUS_ERROR` only in `/var/log/messages` reports it;
   `VBUS_ERROR` with UDC `configured` and umtprd stopped reports
-  `UMTPRD_PARADO`, not `MUSB_MODO_HOST`. The harness default dmesg now
+  `UMTPRD_PARADO`, not `MUSB_MODO_HOST`; mixed snapshots where a later one
+  shows UDC `powered` do not report host mode. The harness default dmesg now
   includes the host driver line, as in the real kernel.
 - Documentation translated to English (`README.md`, `LEIA-ME.txt`,
   `CHANGELOG.md`, `REVISAO.md`).

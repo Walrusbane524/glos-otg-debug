@@ -218,7 +218,8 @@ for _snap in "$SNAPS"/*; do
     [ -n "$COMPAT_SEEN" ] || COMPAT_SEEN=$(getf "$_f" compatible)
     _ust=$(getf "$_f" udc_state)
     case "$_ust" in
-        configured|attached) ANY_UDC_ATTACHED=1 ;;
+        ""|"not attached"|not_attached) ;;
+        *) ANY_UDC_ATTACHED=1 ;;
     esac
     if [ "$(getf "$_f" musb_host_log)" = 1 ]; then
         MUSB_HOST_SEEN=1

@@ -470,6 +470,25 @@ class OtgDebugTests(unittest.TestCase):
             self.assertIn("udc=configured", head)
             self.assertNotIn("MUSB host-mode evidence", env.issue())
 
+    def test_mixed_snapshots_with_udc_powered_is_not_host_mode(self):
+        # Se um snapshot posterior mostra o UDC anexado (powered, default,
+        # addressed, configured, suspended), nao e MUSB preso em modo host.
+        for env in self.each_flavor():
+            write(env.root, "sys/class/udc/musb-hdrc.1.auto/state", "not attached\n")
+            self._set_musb_host_log(env)
+            env.install_switcher()
+            write(env.root, "test/switch.sh",
+                  "#!/bin/sh\n"
+                  "echo powered > \"$GLOS_TEST_ROOT/sys/class/udc/musb-hdrc.1.auto/state\"\n"
+                  "exit 0\n")
+            res = env.run([])
+            self.assertEqual(res.returncode, 0, res.stdout)
+            head = env.findings()
+            self.assertNotIn("MUSB_MODO_HOST", head)
+            self.assertIn("VBUS_SEM_ENUMERACAO", head)
+            self.assertIn("00-inicial", head)
+            self.assertIn("powered", head)
+
     def test_messages_host_driver_line_alone_is_not_host_mode(self):
         # /var/log/messages tambem pode ter so a linha do driver host no boot.
         for env in self.each_flavor():
