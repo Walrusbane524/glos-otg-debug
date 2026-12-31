@@ -72,6 +72,7 @@ for _snap in "$SNAPS"/*; do
     _has_ncm=$(getf "$_f" gadget_has_ncm)
     _umtprd=$(getf "$_f" umtprd_running)
     _ffs_mounted=$(getf "$_f" ffs_mounted)
+    _ffs_visible=$(getf "$_f" ffs_visible)
     _ffs_ep1=$(getf "$_f" ffs_ep1)
     _usb0=$(getf "$_f" iface_usb0)
     _admin_up=$(getf "$_f" usb0_admin_up)
@@ -111,7 +112,7 @@ for _snap in "$SNAPS"/*; do
         elif [ "$_umtprd" != 1 ]; then
             _status=UMTPRD_PARADO
             _notes="gadget com ffs.mtp, mas umtprd nao esta rodando"
-        elif [ "$_ffs_mounted" != 1 ] || [ "$_ffs_ep1" != 1 ]; then
+        elif [ "$_ffs_mounted" != 1 ] || { [ "$_ffs_visible" != 0 ] && [ "$_ffs_ep1" != 1 ]; }; then
             _status=FUNCTIONFS_INCOMPLETO
             _notes="ffs_mounted=${_ffs_mounted:-?} ep1=${_ffs_ep1:-?}"
         elif [ "$_bound" != 1 ]; then
@@ -122,6 +123,9 @@ for _snap in "$SNAPS"/*; do
             _notes="udc_state=${_udc_state:-?} vbus=${_online:--}"
         else
             _status=MTP_OK
+            if [ "$_ffs_visible" = 0 ]; then
+                _notes="endpoints de /dev/ffs-mtp nao visiveis como player (diretorio root-only); mount e umtprd presentes"
+            fi
         fi
     elif [ "$_mode" = network ]; then
         if [ "$_has_ncm" != 1 ]; then
@@ -243,8 +247,8 @@ HAS_VBUS_ENUM=0
 if [ "$ANY_ONLINE" = 0 ]; then
     if [ "$ZERO_ONLINE" -gt 0 ]; then
         add_finding SEM_VBUS P1 \
-            "Nenhum snapshot detectou VBUS do PC (usb_online=0 em todos). Conecte um cabo de dados na porta OTG (USB-C) a um PC ligado e rode de novo. Se o cabo ja estava conectado, a deteccao de VBUS (PMIC/OTG) pode estar divergente." \
-            "No snapshot saw PC VBUS (usb_online=0 in all). Connect a data cable from the OTG (USB-C) port to a powered PC and run again. If it was already connected, the PMIC/OTG VBUS detection may differ."
+            "Nenhum snapshot detectou VBUS do PC (usb_online=0 em todos). Conecte um cabo de dados na porta OTG (USB-C) a um PC ligado e rode de novo. Em GA36-MB/R36S prefira cabo USB-A para USB-C de dados (cabo USB-C para USB-C ou so-carga costuma nao entregar VBUS nessa placa). Se o cabo ja estava conectado, a deteccao de VBUS (PMIC/OTG) pode estar divergente." \
+            "No snapshot saw PC VBUS (usb_online=0 in all). Connect a data cable from the OTG (USB-C) port to a powered PC and run again. On GA36-MB/R36S prefer a USB-A to USB-C data cable (USB-C to USB-C or charge-only cables often deliver no VBUS on this board). If it was already connected, the PMIC/OTG VBUS detection may differ."
         HAS_NO_VBUS=1
     elif [ "$UNKNOWN_ONLINE" -gt 0 ]; then
         add_finding VBUS_DESCONHECIDO P2 \

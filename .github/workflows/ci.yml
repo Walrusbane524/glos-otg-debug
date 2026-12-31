@@ -22,3 +22,5 @@ jobs:
           path: |
             dist/glos-otg-debug.zip
             dist/glos-otg-debug.zip.sha256
+            dist/update.zip
+            dist/update.zip.sha256

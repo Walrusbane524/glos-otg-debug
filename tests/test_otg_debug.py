@@ -605,6 +605,21 @@ class OtgDebugTests(unittest.TestCase):
             self.assertNotIn("[P1]", head)
             self.assertIn("usb0 exists and is up but has no carrier", env.issue())
 
+    def test_functionfs_hidden_from_player_is_not_failure(self):
+        for env in self.each_flavor():
+            ffs = env.root / "dev" / "ffs-mtp"
+            ffs.chmod(0o000)
+            try:
+                res = env.run(["--passive"])
+            finally:
+                ffs.chmod(0o755)
+            self.assertEqual(res.returncode, 0, res.stdout)
+            head = env.findings()
+            self.assertNotIn("FUNCTIONFS_INCOMPLETO", head)
+            self.assertIn("MTP_OK", head)
+            self.assertIn("endpoints de /dev/ffs-mtp nao visiveis como player", env.latest())
+            self.assertIn("endpoints visiveis: 0", env.latest())
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

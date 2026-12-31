@@ -3,6 +3,7 @@
 
 PYTHON ?= python3
 ZIP = dist/glos-otg-debug.zip
+UPDATE_ZIP = dist/update.zip
 
 INSTALLER_SRC ?=
 
@@ -13,6 +14,8 @@ test:
 
 test-zip: package
 	$(PYTHON) tests/app_zip_test.py $(ZIP)
+	$(PYTHON) tests/app_zip_test.py $(UPDATE_ZIP)
+	$(PYTHON) tests/update_zip_test.py
 	$(PYTHON) tests/app_installer_real_test.py $(if $(INSTALLER_SRC),--source "$(INSTALLER_SRC)",) $(ZIP)
 
 check-syntax:

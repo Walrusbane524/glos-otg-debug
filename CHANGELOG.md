@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.0.1 - 2026-12-31
+
+- Corrige falso positivo `FUNCTIONFS_INCOMPLETO` quando o app roda como
+  `player`: o FunctionFS e montado por root em modo `0500`, entao os endpoints
+  `/dev/ffs-mtp/ep*` nao sao visiveis ao usuario. O app registra
+  `ffs_visible=0` e passa a validar apenas mount, `umtprd` e UDC nesse caso.
+- `SEM_VBUS` agora orienta a usar cabo USB-A para USB-C de dados no
+  GA36-MB/R36S, onde cabo USB-C para USB-C costuma nao entregar VBUS.
+- Novo cenario de teste com `/dev/ffs-mtp` sem permissao (17 cenarios).
+- Diagnosticado em log real de R36S A33: sem VBUS, UDC `not attached`, MUSB em
+  `b_idle`/`SessEnd`; `umtprd`, script MTP, `udhcpd` e `dropbear` presentes.
+
 ## 1.0.0 - 2026-12-31
 
 - Primeira versão do **OTG Debug** para goodluckOS/R36S (GA36-MB), instalável

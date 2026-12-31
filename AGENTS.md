@@ -19,10 +19,11 @@ passo a passo do usuário está no `README.md` e no `LEIA-ME.txt` do pacote.
   matriz de snapshots, checklist do host).
 - `app/glos-otg-debug/icon.png`: PNG 48×48 cinza `#D2D2D2` em transparência,
   gerado por `scripts/make_icon.py` (estilo dos ícones do sistema).
-- `scripts/package.sh`: monta `dist/glos-otg-debug.zip` (pasta + 9 arquivos) e
-  `.sha256`.
+- `scripts/package.sh`: monta `dist/glos-otg-debug.zip` e `dist/update.zip`
+  (mesmo conteúdo, pasta + 9 arquivos, sem `data/`) e os `.sha256`.
 - `tests/`: cenários em sysroot simulado (`test_otg_debug.py`), regras do App
-  Installer (`app_zip_test.py`), leitor real C++ do commit fixado
+  Installer (`app_zip_test.py`), atualização segura sobre instalação existente
+  (`update_zip_test.py`), leitor real C++ do commit fixado
   (`app_installer_real_test.py`), consistência de versão (`check_version.py`).
 - `.github/workflows/ci.yml`: CI com `make check-syntax check-version test` e
   `make test-zip`.
@@ -56,6 +57,10 @@ passo a passo do usuário está no `README.md` e no `LEIA-ME.txt` do pacote.
 - `find_tool` em `collect.sh`: comandos externos (`ip`, `dmesg`, `ps`,
   `netstat`, `lsmod`) são resolvidos para caminho absoluto antes de executar;
   isso evita que um BusyBox `standalone` ignore o PATH (usado nos testes).
+- `/dev/ffs-mtp` é montado por root com modo padrão `0500`; o app roda como
+  `player`, então não consegue listar `ep0..ep3`. `collect.sh` grava
+  `ffs_visible=0` e `analyze.sh` não pode transformar isso em
+  `FUNCTIONFS_INCOMPLETO`: valide mount, umtprd e UDC nesse caso.
 - Ordem dos snapshots: `00-inicial`, `10-<outro-modo>`, `20-restaurado`.
   `TROCA_FALHOU` é marcado por `tentativa_falhou` e não conta como causa do
   modo. `REAPLICAR_*` tem prioridade sobre P1 do modo quando o primeiro snapshot
@@ -68,8 +73,9 @@ passo a passo do usuário está no `README.md` e no `LEIA-ME.txt` do pacote.
 - `make check-syntax`: `dash -n` + `busybox sh -n` nos quatro scripts.
 - `make check-version`: versão igual em `run.sh`, `app.puppy`, `README.md`,
   `CHANGELOG.md`.
-- `make test-zip`: gera o pacote, roda regras estritas e o leitor real C++ do
-  App Installer (commit fixado; baixa o arquivo ou use
+- `make test-zip`: gera os pacotes, roda regras estritas nos dois, valida a
+  atualização preservando `data/` e o leitor real C++ do App Installer
+  (commit fixado; baixa o arquivo ou use
   `INSTALLER_SRC=/caminho/app-installer.cpp`).
 - `make verify-all`: sintaxe + versão + cenários + pacote/leitor real.
 

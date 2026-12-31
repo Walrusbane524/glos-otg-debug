@@ -1,4 +1,4 @@
-# REVISAO.md - glos-otg-debug 1.0.0
+# REVISAO.md - glos-otg-debug 1.0.1
 
 Data: 2026-12-31
 
@@ -16,26 +16,62 @@ MTP e rede USB via OTG no R36S (GA36-MB, A23/A33). Quatro scripts POSIX:
 - `issue.sh`: template de issue em inglês com ambiente, achados, matriz e
   checklist do host.
 
-Pacote `dist/glos-otg-debug.zip` (pasta `glos-otg-debug/` com 9 arquivos),
-validado pelo leitor real do App Installer do goodluckOS (commit fixado
-`078c829924f59c08a37246c48005c432fcc035b1`). SHA-256 do zip:
-`31f8d21323ae8dbe1d0828e11783d3c204821c2327fcca6f54af20bdfdeaa29d`.
+Pacotes em `dist/` (não versionados):
+- `glos-otg-debug.zip` (instalação; pasta `glos-otg-debug/` com 9 arquivos) e
+  `.sha256`;
+- `update.zip` (mesmo conteúdo, sem `data/`, seguro para extrair sobre a
+  instalação existente) e `.sha256`.
+
+SHA-256 dos dois zips (idênticos):
+`bac6d2243490b30b8dc10fa6706b35ff6711f84c53b4589271c30f39244ac2cb`.
+Os dois passam nas regras do App Installer do goodluckOS (commit fixado
+`078c829924f59c08a37246c48005c432fcc035b1`). Não há binário separado: o app é
+somente shell/arquivos de texto; `LICENSE` (GPL-2.0-only) vai na raiz do repo,
+dentro do zip e como anexo da release.
+
+## Versão 1.0.1 (correção a partir do primeiro log em R36S físico)
+
+O dono instalou e executou a 1.0.0 em um R36S real (GA36-MB A33, AXP223) e
+enviou o `latest.txt`. Achados do log:
+
+- `axp20x-usb` com `online=0 present=0` nos três snapshots; UDC
+  `musb-hdrc.2.auto` em `not attached`; MUSB em `b_idle` com `SessEnd`;
+  `dmesg` com `VBUS_ERROR` durante o boot. Nenhum VBUS do PC chegou à OTG.
+- Gadget MTP, `umtprd`, script NCM, `udhcpd`, `udhcpc` e `dropbear` presentes e
+  funcionando; a troca ativa `mtp -> network -> mtp` via `doas usb-mode.sh`
+  retornou `rc=0` nos dois sentidos. O problema observado não é dos scripts de
+  MTP/rede.
+- Falso positivo do app: `/dev/ffs-mtp` é montado por root com modo `0500`
+  (padrão do FunctionFS), então como `player` o app não enxerga `ep0..ep3` e
+  acusou `FUNCTIONFS_INCOMPLETO` P1 indevidamente.
+
+Correções da 1.0.1:
+- `collect.sh` registra `ffs_visible=1/0` (permissão de leitura/execução do
+  diretório FunctionFS); `analyze.sh` só acusa `FUNCTIONFS_INCOMPLETO` quando o
+  diretório é acessível e falta o mount ou `ep1`. Com endpoints ocultos, valida
+  mount + `umtprd` + UDC e anota a limitação no snapshot; como root continua
+  conferindo os endpoints.
+- `SEM_VBUS` agora orienta usar cabo USB-A para USB-C de dados no GA36-MB/R36S
+  (cabo USB-C para USB-C costuma não entregar VBUS nessa placa; relatos nos
+  issues #128 e #160 do goodluckOS), além de conferir cabo/porta/PC.
+- `package.sh` gera também `update.zip` + `.sha256`; `update_zip_test.py`
+  valida que não há `data/` no pacote, que extrair sobre uma instalação
+  existente preserva `data/` e que a versão instalada passa a ser 1.0.1.
+- Novo cenário de teste com `/dev/ffs-mtp` sem permissão (17 cenários).
 
 ## Verificações executadas (evidência local)
 
-- `make verify-all`:
+- `make verify-all` (commit da `main` da 1.0.1):
   - `dash -n` + `busybox sh -n` nos quatro scripts: ok;
-  - `tests/check_version.py`: versão 1.0.0 consistente em 4 arquivos;
-  - `tests/test_otg_debug.py`: 16 cenários em sysroot simulado, nas variantes
-    `dash` e BusyBox, todos ok (MTP/rede saudáveis, UDC ausente, sem VBUS, VBUS
-    sem enumeração, fallback serial, falhas de umtprd/FunctionFS, falhas de
-    interface/IP/udhcpd/dropbear/SSH/NCM, goodluckOS antigo, troca ativa nos
-    dois sentidos, falha de troca, falha de restauração, reaplicação que
-    resolve, passivo, `usb0` sem carrier e `power_supply` falso com "usb" no
-    nome);
-  - `tests/app_zip_test.py`: zip estrito, CRC, conteúdo idêntico ao repositório,
-    permissões, ícone 48×48, instalação simulada em `HOME/apps/glos-otg-debug`,
-    `sh run.sh --help`: ok;
+  - `tests/check_version.py`: versão 1.0.1 consistente em 4 arquivos;
+  - `tests/test_otg_debug.py`: 17 cenários em sysroot simulado, nas variantes
+    `dash` e BusyBox, todos ok; inclui `usb0` sem carrier, `power_supply` falso
+    com "usb" no nome e FunctionFS sem permissão para `player`;
+  - `tests/app_zip_test.py`: regras estritas, CRC, conteúdo idêntico ao
+    repositório, permissões, ícone 48×48, instalação simulada, `--help`: ok
+    para `glos-otg-debug.zip` e `update.zip`;
+  - `tests/update_zip_test.py`: atualização sobre instalação com `data/`
+    preservado e versão 1.0.1: ok;
   - `tests/app_installer_real_test.py`: leitor C++ real aceitou o pacote e
     recusou cópia com CRC corrompido: ok.
 - Conferido no código do goodluckOS (clone raso da `main` em 2026-12-31) que
@@ -45,44 +81,40 @@ validado pelo leitor real do App Installer do goodluckOS (commit fixado
 - `CONFIG_FEATURE_PREFER_APPLETS` está desligado no goodluckOS; a resolução
   explícita de caminho em `find_tool` é defesa extra e necessária para os testes
   com o BusyBox standalone da máquina de desenvolvimento.
+- O issue #297 do goodluckOS (aberto em 2026-12-31) relata OTG parado na
+  0.2.1 em A33 GA36-MB; o log recebido é consistente com ausência de VBUS.
+  `os-release` do goodluckOS 0.2.1 ainda diz `0.0.1` no repositório oficial.
 
 ## Revisão independente (Seer)
 
-Solicitada antes da release; retorno em 2026-12-31: **sem achados bloqueantes**
-(nenhum P1 de quebra), 1 P2 e 6 P3. Tratamento:
+### 1.0.0 (concluída em 2026-12-31)
 
-| Sev | Achado | Tratamento |
-|---|---|---|
-| P2 | Teste ativo via console serial USB (`ttyGS0`) ou SSH (`usb0`) derruba a própria conexão ao reiniciar o gadget, podendo deixar o modo intermediário | Documentado no `README.md`, `LEIA-ME.txt`, `--help` e nos achados de `analyze.sh`: nesses canais usar `--passive`, ou rodar destacado com `setsid ... nohup` e ler o log pelo cartão SD; o caminho recomendado é o launcher (`tty1`) |
-| P3 | `REDE_OK` exige `dropbear` na porta 22 além da rede em si | Documentada a dependência no `README.md`, `LEIA-ME.txt` e no texto do achado; mudança futura de SSH exige ajuste em `analyze.sh` |
-| P3 | Tempo documentado (30-40 s) menor que o real (~50-55 s) | Corrigido para 50-60 s no `README.md` e `LEIA-ME.txt`, com a composição das esperas e a nota de que START+SELECT encurta a espera final |
-| P3 | `usb_online` pegava o primeiro `power_supply` com "usb" no nome ou tipo | `collect.sh` agora só aceita `type=USB` (com fallback apenas se `type` estiver vazio); cenário de teste com supply falso `aaa-usb-battery` adicionado |
-| P3 | `support_usb_mode` ausente nos facts era rotulado como "usb-mode.sh ausente" | `run.sh` distingue fato ausente (`facts-incompletos`) de `0` (`no-usb-mode-script`); mensagem própria em `analyze.sh` |
-| P3 | Fallback de saída em `$APP_DIR/data` poderia misturar log com dados do app preservados em update | Removido; fallback agora é `/tmp/glos-otg-debug-<uid>`, documentado no `README.md` |
-| P3 | `usb0_carrier`/`usb0_admin_up` e `udhcpc_running` coletados sem uso | `carrier=0` com `usb0` up agora gera `REDE_SEM_CARRIER` P2 (antecipado antes de IP/serviços); `udhcpc_running` aparece no texto de `REDE_OK` quando ativo; novo cenário de teste para carrier=0 |
+Sem achados bloqueantes (nenhum P1 de quebra); 1 P2 + 6 P3 tratados e
+registrados no commit `6d0c0b9`: aviso de que o teste ativo derruba SSH/console
+serial USB, dependência do dropbear em `REDE_OK`, tempos 50–60 s, seleção
+estrita de `usb_online` (`type=USB`), distinção de `support_usb_mode` ausente,
+fallback de saída fora da pasta do app, `REDE_SEM_CARRIER` P2 e uso de
+`udhcpc` no texto.
 
-Confirmado OK pelo Seer (não é defeito): o App Installer não preserva `+x`,
-mas o app não depende disso (`COMMAND=sh run.sh` e chamadas via `sh`);
-`doas.conf` permite `usb-mode.sh`; cgroup/reparente do `usb-mode.sh` ok;
-START+SELECT manda `SIGTERM` (restauração best-effort) e START+SELECT+FN manda
-`SIGKILL` (sem restore), como a documentação promete; `WAIT_MTP=17` cobre o
-fallback de 15 s do `S30usb-gadget`; applets usados existem no BusyBox do
-goodluckOS e `PATH` do `player` inclui `/sbin:/usr/sbin`.
+### 1.0.1
+
+Revisão independente do diff da 1.0.1 solicitada ao Seer antes da publicação
+da release; resultado registrado após o retorno.
 
 ## Não verificado em hardware real (pendência explícita)
 
-- Instalação pela tela do App Installer e abertura pela linha Apps do launcher
-  em um R36S físico.
-- Execução do app em `tty1` via `appctl`/`cage`, incluindo cores/rolagem e a
-  contagem final.
-- `doas /usr/local/bin/usb-mode.sh <modo>` como `player` dentro do cgroup do app
-  e restauração após troca real do gadget (com o `usb-mode.sh` real, que pode
-  levar alguns segundos no unbind).
+- Validação da 1.0.1 no R36S físico: reinstalar/atualizar pelo App Installer,
+  confirmar que o falso `FUNCTIONFS_INCOMPLETO` sumiu e que o relatório aponta
+  apenas `SEM_VBUS` enquanto não houver VBUS.
+- Confirmar VBUS e enumeração com cabo USB-A–USB-C de dados em PC ligado
+  (outro cabo/porta/PC) e, se possível, teste de FEL sem cartão no mesmo cabo
+  para separar cabo/hardware de regressão do goodluckOS (issue #297).
+- `doas /usr/local/bin/usb-mode.sh` como `player` já funcionou no aparelho
+  real (os dois sentidos, `rc=0`), mas a enumeração real MTP/rede após VBUS
+  continua não observada.
 - Permissões reais de `/sys/class/udc`, `/sys/class/net`, `/sys/kernel/config`,
-  `/dev/ffs-mtp`, `/tmp/usb-gadget.log`, `/tmp/umtprd.log` e `/var/log/messages`
-  para o usuário `player`; leitura de `dmesg` como `player`.
-- Valores reais de `power_supply` (nome/type/online) no AXP223/A33, do carrier
-  de `usb0` e dos serviços de rede no aparelho.
+  `/tmp/usb-gadget.log`, `/tmp/umtprd.log` e `/var/log/messages` para `player`
+  (o log real mostrou leitura de logs e dmesg funcionando para diagnóstico).
 - Comportamento em unidade com divergência de hardware (PMIC/SoC/OTG/cabo) e
   utilidade prática dos códigos de diagnóstico nesse cenário.
 - Riscos aceitos: o teste ativo troca o modo USB duas vezes e depende de
@@ -92,6 +124,8 @@ goodluckOS e `PATH` do `player` inclui `/sbin:/usr/sbin`.
 
 ## Retorno no R36S físico
 
-Pendente do dono: instalar `glos-otg-debug.zip` pelo App Installer, rodar com o
-cabo OTG conectado ao PC e disponibilizar `latest.txt`/`issue.md` para confirmar
-a causa (VBUS, enumeração, UDC, fallback serial, daemon/rede ou host).
+Recebido em 2026-12-31: execução da 1.0.0 no R36S GA36-MB A33, via launcher;
+log mostra ausência total de VBUS (`SEM_VBUS`) e revelou o falso positivo de
+FunctionFS corrigido na 1.0.1. Próximo retorno necessário: log da 1.0.1 com
+cabo USB-A–USB-C de dados em PC ligado, para confirmar a causa (cabo/porta,
+VBUS/PMIC ou regressão do goodluckOS).

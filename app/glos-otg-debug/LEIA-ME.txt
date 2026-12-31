@@ -51,6 +51,9 @@ LIMITES
   dispositivo. A checklist do PC e necessaria para fechar o diagnostico.
 - O app nao altera kernel, DT ou arquivos do sistema; so le e chama
   usb-mode.sh (via doas) para alternar o modo USB.
+- Se nao houver VBUS (usb_online=0 em todos os snapshots), use cabo de dados
+  USB-A para USB-C na porta OTG; cabo USB-C para USB-C costuma nao funcionar
+  no GA36-MB/R36S.
 - REDE_OK exige usb0 com carrier, IP 192.168.36.1, udhcpd e dropbear (porta
   22), como no goodluckOS atual; confira o driver NCM no PC se o link nao
   subir (REDE_SEM_CARRIER).

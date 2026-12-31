@@ -435,18 +435,31 @@ if [ -r "$(rp /proc/mounts)" ] && grep -q '[[:space:]]/dev/ffs-mtp[[:space:]]' "
     FFS_MOUNTED=1
 fi
 EP0=0; EP1=0; EP2=0; EP3=0
+# FunctionFS e montado por root com modo padrao 0500 (root-only). Como player,
+# nao da para listar ep0..ep3; nesse caso os endpoints sao "nao verificaveis",
+# nao ausentes (o mount e o umtprd continuam validos).
+FFS_VISIBLE=1
+if [ "$FFS_MOUNTED" = 1 ]; then
+    if [ ! -r "$(rp /dev/ffs-mtp)" ] || [ ! -x "$(rp /dev/ffs-mtp)" ]; then
+        FFS_VISIBLE=0
+    fi
+fi
 if [ -e "$(rp /dev/ffs-mtp/ep0)" ]; then EP0=1; fi
 if [ -e "$(rp /dev/ffs-mtp/ep1)" ]; then EP1=1; fi
 if [ -e "$(rp /dev/ffs-mtp/ep2)" ]; then EP2=1; fi
 if [ -e "$(rp /dev/ffs-mtp/ep3)" ]; then EP3=1; fi
 fact ffs_mounted "$FFS_MOUNTED"
+fact ffs_visible "$FFS_VISIBLE"
 fact ffs_ep0 "$EP0"
 fact ffs_ep1 "$EP1"
 fact ffs_ep2 "$EP2"
 fact ffs_ep3 "$EP3"
 
 sec "MTP / FUNCTIONFS / PROCESSOS"
-log "ffs-mtp montado: $FFS_MOUNTED; endpoints: ep0=$EP0 ep1=$EP1 ep2=$EP2 ep3=$EP3"
+log "ffs-mtp montado: $FFS_MOUNTED; endpoints visiveis: $FFS_VISIBLE; endpoints: ep0=$EP0 ep1=$EP1 ep2=$EP2 ep3=$EP3"
+if [ "$FFS_MOUNTED" = 1 ] && [ "$FFS_VISIBLE" = 0 ]; then
+    log "endpoints de /dev/ffs-mtp nao sao legiveis por este usuario (diretorio root-only); checagem de ep0..ep3 limitada"
+fi
 for _e in "$(rp /dev/ffs-mtp)"/*; do
     [ -e "$_e" ] || continue
     log "  dev: ${_e##*/}"

@@ -25,8 +25,14 @@ cp README.md "$DEST/README.md"
 chmod 644 "$DEST/app.puppy" "$DEST/icon.png" "$DEST/LICENSE" "$DEST/LEIA-ME.txt" "$DEST/README.md"
 
 mkdir -p dist
-rm -f "$ZIP" "$ZIP.sha256"
+rm -f "$ZIP" "$ZIP.sha256" dist/update.zip dist/update.zip.sha256
 ( cd "$TMP" && zip -q -r -X "$ROOT/$ZIP" glos-otg-debug )
+# update.zip tem o mesmo conteudo (nunca inclui data/) e e seguro para extrair
+# sobre uma instalacao existente, preservando arquivos locais como data/.
+cp "$ZIP" dist/update.zip
 ( cd dist && sha256sum "$(basename "$ZIP")" > "$(basename "$ZIP").sha256" )
+( cd dist && sha256sum update.zip > update.zip.sha256 )
 echo "pacote: $ZIP"
 cat "$ZIP.sha256"
+echo "pacote: dist/update.zip"
+cat dist/update.zip.sha256

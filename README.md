@@ -6,7 +6,7 @@ OTG** não funcionam. Ele coleta o estado do lado do console, testa os dois modo
 com `usb-mode.sh`, gera um log de texto fácil de copiar pelo leitor de cartão SD
 e monta um rascunho de issue em inglês para o goodluckOS.
 
-Versão atual: **1.0.0**.
+Versão atual: **1.0.1**.
 
 > **Escopo da validação:** os scripts são validados em um sistema simulado
 > (`/sys`, `/proc`, `/etc`, logs e comandos falsos), com `dash` e com applets
@@ -44,10 +44,15 @@ INI. É só texto e shell; não precisa de binário ARM nem de bibliotecas extra
 ### Gerar o zip a partir do código
 
 ```sh
-make package        # gera dist/glos-otg-debug.zip e .sha256
+make package        # gera dist/glos-otg-debug.zip, dist/update.zip e os .sha256
 ```
 
 Requisitos: `zip`, `sha256sum`.
+
+- `glos-otg-debug.zip` é o pacote de instalação do zero pelo App Installer.
+- `update.zip` traz o mesmo conteúdo (nunca inclui `data/`) e pode ser extraído
+  sobre uma instalação existente sem apagar arquivos locais; o teste
+  `tests/update_zip_test.py` valida essa atualização.
 
 ## Como usar
 
@@ -104,13 +109,13 @@ Principais códigos e hipóteses:
 
 | Código | O que significa |
 |---|---|
-| `SEM_VBUS` | Nenhum snapshot viu `usb_online=1`. Cabo só-carga, PC desligado ou detecção de VBUS (PMIC/OTG) divergente. |
+| `SEM_VBUS` | Nenhum snapshot viu `usb_online=1`. Cabo só-carga, PC desligado, cabo USB-C–USB-C (o GA36-MB costuma não entregar VBUS nesse caso; use USB-A–USB-C de dados) ou detecção de VBUS (PMIC/OTG) divergente. |
 | `VBUS_SEM_ENUMERACAO` | Há VBUS e o gadget foi vinculado, mas o UDC nunca chegou a `configured`. Suspeita: D+/D-, pino de ID, PHY USB ou cabo. |
 | `UDC_AUSENTE` | `/sys/class/udc` vazio: o driver MUSB/PHY não probeou. Aponta para DT, PMIC/VBUS ou kernel; o trecho do `dmesg` aparece no relatório quando legível. |
 | `MTP_FALLBACK_SERIAL` | O log do gadget indica que o goodluckOS desistiu do MTP após 15 s sem enumeração e ficou só com o console serial. |
 | `MTP_NAO_CONFIGURADO` / `REDE_NAO_CONFIGURADA` | O gadget não tem `ffs.mtp` / `ncm.usb0`. |
 | `GADGET_NAO_VINCULADO` | Gadget montado mas `UDC` vazio ou apontando para outro controlador. |
-| `UMTPRD_PARADO` / `FUNCTIONFS_INCOMPLETO` | O daemon do MTP não está rodando, ou falta o mount/endpoints de FunctionFS. |
+| `UMTPRD_PARADO` / `FUNCTIONFS_INCOMPLETO` | O daemon do MTP não está rodando, ou falta o mount/endpoints de FunctionFS. Quando `/dev/ffs-mtp` está montado sem permissão de leitura para `player` (modo padrão root-only do FunctionFS), os endpoints não são verificáveis e o app não acusa essa falha; o mount e o `umtprd` são checados. |
 | `REDE_USB0_AUSENTE`, `REDE_USB0_DOWN`, `REDE_SEM_CARRIER`, `REDE_SEM_IP`, `REDE_UDHCPD_PARADO`, `REDE_DROPBEAR_PARADO`, `REDE_SSH_SEM_ESCUTA` | Falhas específicas da rede USB, na ordem em que o script as cria. `REDE_SEM_CARRIER` (P2) indica `usb0` up mas sem link com o host: o UDC enumerou, porém o PC não ativou o NCM (driver/cabo/porta). |
 | `REAPLICAR_MTP` / `REAPLICAR_REDE` | O modo falhou no boot mas passou depois de reaplicar `usb-mode.sh`; sugere estado de boot/ordem de inicialização, não hardware. |
 | `SISTEMA_ANTIGO` | O goodluckOS não tem os scripts atuais (`usb-mode.sh` / `S30usb-gadget` com MTP e NCM). |
@@ -209,6 +214,10 @@ o modo atual.
   de gravar dentro da pasta do app (que o App Installer preserva em updates e
   misturaria logs com dados do app); nesse caso copie o log antes de
   reiniciar.
+- O FunctionFS é montado por root com modo `0500`; rodando como `player`, o app
+  não consegue listar `/dev/ffs-mtp/ep*`. Ele registra `ffs_visible=0` e não
+  trata isso como `FUNCTIONFS_INCOMPLETO` (verifica mount, `umtprd` e o estado
+  do UDC). Rodando como root, os endpoints são conferidos normalmente.
 - O app não promete um "fix" automático para divergência de hardware: ele
   coleta a evidência, testa reaplicação de modo e gera o material para corrigir
   ou abrir a issue com dados úteis.
@@ -217,7 +226,7 @@ o modo atual.
 
 ```sh
 make test               # cenários em sysroot simulado (dash + BusyBox)
-make test-zip           # valida dist/glos-otg-debug.zip + leitor real do App Installer
+make test-zip           # valida os dois zips, a atualização e o leitor real do App Installer
 make check-version      # versão consistente entre run.sh, app.puppy e docs
 make verify-all         # tudo acima + empacotamento
 ```
