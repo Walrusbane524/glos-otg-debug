@@ -487,6 +487,25 @@ class OtgDebugTests(unittest.TestCase):
             self.assertIn("PH8", issue)
             self.assertIn("ga36mb-a33.dtsi", issue)
             self.assertIn("MUSB host-mode evidence in kernel log", issue)
+            finding_line = [l for l in issue.splitlines()
+                            if l.startswith("- [P1] MUSB_MODO_HOST")][0]
+            self.assertNotIn("<SessEnd>", finding_line)
+
+    def test_musb_host_mode_text_is_not_hardcoded_to_a33(self):
+        for env in self.each_flavor():
+            write(env.root, "sys/firmware/devicetree/base/model", "GA36-MB A23")
+            write(env.root, "sys/firmware/devicetree/base/compatible",
+                  "ga36mb,ga36mb-a23-handheld allwinner,sun8i-a23")
+            write(env.root, "sys/class/udc/musb-hdrc.1.auto/state", "not attached\n")
+            self._set_musb_host_log(env)
+            res = env.run(["--passive"])
+            self.assertEqual(res.returncode, 0, res.stdout)
+            head = env.findings()
+            self.assertIn("MUSB_MODO_HOST", head)
+            issue = env.issue()
+            self.assertIn("This board identifies as 'GA36-MB A23'", issue)
+            self.assertNotIn("On this GA36-MB A33 the likely cause", issue)
+            self.assertIn("Check the ID pin in this board's DTS", issue)
 
     def test_musb_host_mode_with_serial_fallback_keeps_root_cause_first(self):
         for env in self.each_flavor():

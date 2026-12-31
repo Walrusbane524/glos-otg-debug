@@ -23,7 +23,7 @@ Pacotes em `dist/` (não versionados):
   instalação existente) e `.sha256`.
 
 SHA-256 dos dois zips (idênticos):
-`28231870d475576764e18bc14b6e9374356e52ea29db6af67034333e2a3a98f2`.
+`a954ab77daabe47cde33355396f531767e4a26a9bfb4fae6e67110e7c7e53a7c`.
 Os dois passam nas regras do App Installer do goodluckOS (commit fixado
 `078c829924f59c08a37246c48005c432fcc035b1`), inclusive no leitor C++ real.
 O zip é reproduzível: `scripts/package.sh` fixa mtime (2026-12-31 00:00 UTC) e
@@ -111,8 +111,9 @@ Mudanças da 1.0.2:
   a causa provável no `ga36mb-a33.dtsi` (PH8 sem `bias-pull-up`) e usa o
   `ga36mb-a23.dtsi` como referência.
 - `issue.sh`: inclui `MUSB host-mode evidence in kernel log` no ambiente.
-- Dois novos cenários de teste (19 no total): MUSB host com VBUS e MUSB host
-  com fallback serial (causa raiz antes do fallback).
+- Três novos cenários de teste (20 no total): MUSB host com VBUS, MUSB host
+  com fallback serial (causa raiz antes do fallback) e texto de modelo não
+  fixo no A33 (A23 não recebe atribuição errada).
 - Versão/docs atualizados para 1.0.2.
 
 Correção sugerida para o goodluckOS (não aplicada no repositório upstream;
@@ -143,10 +144,10 @@ modo host OTG funcional no A33, espelhar do A23 `x-powers,drive-vbus-en` em
 - `make verify-all` (1.0.2):
   - `dash -n` + `busybox sh -n` nos quatro scripts: ok;
   - `tests/check_version.py`: versão 1.0.2 consistente em 4 arquivos;
-  - `tests/test_otg_debug.py`: 19 cenários em sysroot simulado, nas variantes
-    `dash` e BusyBox, todos ok; inclui MUSB em modo host com VBUS e com
-    fallback serial, `usb0` sem carrier, `power_supply` falso com "usb" no nome
-    e FunctionFS sem permissão para `player`;
+  - `tests/test_otg_debug.py`: 20 cenários em sysroot simulado, nas variantes
+    `dash` e BusyBox, todos ok; inclui MUSB em modo host com VBUS, com fallback
+    serial e em placa A23 (texto não fixo no A33), `usb0` sem carrier,
+    `power_supply` falso com "usb" no nome e FunctionFS sem permissão para `player`;
   - `tests/app_zip_test.py`: regras estritas, CRC, conteúdo idêntico ao
     repositório, permissões, ícone 48×48, instalação simulada, `--help`: ok
     para `glos-otg-debug.zip` e `update.zip` (40.681 bytes cada);
@@ -155,7 +156,7 @@ modo host OTG funcional no A33, espelhar do A23 `x-powers,drive-vbus-en` em
   - `tests/app_installer_real_test.py`: leitor C++ real aceitou
     `glos-otg-debug.zip` e `update.zip` e recusou cópia com CRC corrompido: ok;
   - `scripts/package.sh`: zips reproduzíveis; SHA-256 idêntico
-    `28231870d475576764e18bc14b6e9374356e52ea29db6af67034333e2a3a98f2`.
+    `a954ab77daabe47cde33355396f531767e4a26a9bfb4fae6e67110e7c7e53a7c`.
 - Conferido no código do goodluckOS (clone raso da `main` em 2026-12-31) que
   `CONFIG_TIMEOUT` do BusyBox está desligado; por isso o watchdog de `run_t`
   não usa `timeout` externo. Também conferido que `CONFIG_IP`, `NETSTAT`, `PS`,
@@ -190,6 +191,17 @@ Sem achados bloqueantes (0 P1, 0 P2); 5 P3 menores. Tratamento:
 | P3 | `update.zip` é cópia byte-a-byte do zip de instalação | Aceito pelo requisito ("mesmo conteúdo, sem `data/`"); `update_zip_test.py` valida a extração preservando `data/`, e o leitor real é rodado nos dois pacotes |
 | P3 | `update_zip_test.py` lia a versão do próprio zip (tautológico) | Agora compara `VERSION`/`APP_VERSION` do zip com `app/glos-otg-debug/app.puppy` do repositório (1.0.1) e `check_version.py` segue validando os 4 arquivos |
 | P3 | SHA do zip não era reproduzível (mtime embutido pelo `zip -r`) | `package.sh` fixa mtime e ordem dos arquivos; dois builds produziram o mesmo SHA-256 (`cca88f85...`) |
+
+### 1.0.2 (concluída em 2026-12-31)
+
+Sem achados bloqueantes (0 P1); 1 P2 + 3 P3 tratados:
+
+| Sev | Achado | Tratamento |
+|---|---|---|
+| P2 | Texto A33/PH8 no `analyze.sh` era incondicional; uma placa A23 ou outra com MUSB host receberia atribuição errada ao A33 | O achado agora usa `model`/`compatible` coletados: no A33 (compatible/model com `a33`) diz "causa provável" e aponta `ga36mb-a33.dtsi`; em outra placa informa o modelo real, cita o caso conhecido do A33 e pede conferir o pino de ID no DTS da placa. Teste novo com A23 garante que não atribui ao A33. |
+| P3 | Detecção de `musb_host_log` olhava só a cauda (100 linhas de `/var/log/messages`, 120 do dmesg filtrado); a linha de boot poderia sair do ring | `collect.sh` usa `grep -Eiq` no `/var/log/messages` inteiro e no dmesg completo (antes do filtro) para o flag e a evidência. |
+| P3 | `issue.sh` imprimia a evidência crua com `<SessEnd>` na linha do achado EN, onde o Markdown pode engolir `<...>` como tag | O achado EN remete à seção Environment (que já cita a evidência entre backticks); teste novo verifica que a linha `[P1] MUSB_MODO_HOST` não contém `<SessEnd>`. |
+| P3 | Busca de `MUSB HDRC host driver`/`VBUS_ERROR in a_wait_vrise` era case-sensitive | Todas as buscas agora usam `grep -Ei` (case-insensitive). |
 
 ## Não verificado em hardware real (pendência explícita)
 

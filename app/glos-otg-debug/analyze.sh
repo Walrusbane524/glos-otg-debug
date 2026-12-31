@@ -197,6 +197,8 @@ DMESG_PROBE=""
 FIRST_UDC_SNAP=""
 MUSB_HOST_SEEN=0
 MUSB_HOST_EV=""
+MODEL_SEEN=""
+COMPAT_SEEN=""
 
 for _snap in "$SNAPS"/*; do
     [ -d "$_snap" ] || continue
@@ -206,6 +208,8 @@ for _snap in "$SNAPS"/*; do
     [ -f "$_snap/tentativa_falhou" ] && continue
     _st=$(status_of_snap "$_name")
     _online=$(getf "$_f" usb_online)
+    [ -n "$MODEL_SEEN" ] || MODEL_SEEN=$(getf "$_f" model)
+    [ -n "$COMPAT_SEEN" ] || COMPAT_SEEN=$(getf "$_f" compatible)
     if [ "$(getf "$_f" musb_host_log)" = 1 ]; then
         MUSB_HOST_SEEN=1
         [ -n "$MUSB_HOST_EV" ] || MUSB_HOST_EV=$(getf "$_f" musb_host_evidence)
@@ -270,13 +274,24 @@ HAS_HOST_MODE=0
 if [ "$MUSB_HOST_SEEN" = 1 ] && [ "$ANY_OK" = 0 ] && [ "$UDC_ABSENT" = 0 ]; then
     _hme_pt=""
     _hme_en=""
+    _board_id=$(printf '%s %s' "$COMPAT_SEEN" "$MODEL_SEEN" | tr 'A-Z' 'a-z')
+    case "$_board_id" in
+        *a33*|*sun8i-a33*)
+            _hme_pt=" Neste GA36-MB A33 a causa provavel e o DT do goodluckOS: o ga36mb-a33.dtsi nao configura PH8 (usb0_id_det-gpios) como gpio_in com bias-pull-up; o ga36mb-a23.dtsi tem esse ajuste. Proposta: no ga36mb-a33.dtsi criar usb0_id_det_pin (PH8, gpio_in, bias-pull-up) e usa-lo em &usbphy (pinctrl-names/pinctrl-0)."
+            _hme_en=" On this GA36-MB A33 the likely cause is the goodluckOS DT: ga36mb-a33.dtsi does not configure PH8 (usb0_id_det-gpios) as gpio_in with bias-pull-up; ga36mb-a23.dtsi has that setting. Proposed fix: in ga36mb-a33.dtsi define usb0_id_det_pin (PH8, gpio_in, bias-pull-up) and reference it from &usbphy (pinctrl-names/pinctrl-0)."
+            ;;
+        *)
+            _hme_pt=" Esta placa aparece como modelo '${MODEL_SEEN:-desconhecido}' (compatible: ${COMPAT_SEEN:-desconhecido}); no GA36-MB A33 a causa conhecida e o PH8 (usb0_id_det-gpios) sem gpio_in/bias-pull-up no ga36mb-a33.dtsi (o ga36mb-a23.dtsi tem). Confira o pino de ID no DTS desta placa."
+            _hme_en=" This board identifies as '${MODEL_SEEN:-unknown}' (compatible: ${COMPAT_SEEN:-unknown}); on GA36-MB A33 the known cause is PH8 (usb0_id_det-gpios) without gpio_in/bias-pull-up in ga36mb-a33.dtsi (ga36mb-a23.dtsi has it). Check the ID pin in this board's DTS."
+            ;;
+    esac
     if [ -n "$MUSB_HOST_EV" ]; then
-        _hme_pt=" Evidencia no log do kernel: $MUSB_HOST_EV"
-        _hme_en=" Evidence from the kernel log: $MUSB_HOST_EV"
+        _hme_pt="$_hme_pt Evidencia no log do kernel: $MUSB_HOST_EV"
+        _hme_en="$_hme_en The kernel log line is quoted in the Environment section."
     fi
     add_finding MUSB_MODO_HOST P1 \
-        "O controlador OTG (MUSB) subiu em modo host, nao como periferico: o log tem 'MUSB HDRC host driver' ou 'VBUS_ERROR in a_wait_vrise' e o UDC ficou 'not attached'. Nesse papel o gadget MTP/rede nunca anexa, mesmo com VBUS presente. No GA36-MB A33 o DT do goodluckOS nao configura PH8 (usb0_id_det-gpios) como gpio_in com bias-pull-up: o ga36mb-a23.dtsi tem esse ajuste, o ga36mb-a33.dtsi nao. Proposta: no ga36mb-a33.dtsi criar usb0_id_det_pin (PH8, gpio_in, bias-pull-up) e usa-lo em &usbphy (pinctrl-names/pinctrl-0).$_hme_pt" \
-        "The OTG controller (MUSB) came up in host mode, not peripheral: the log shows 'MUSB HDRC host driver' or 'VBUS_ERROR in a_wait_vrise' and the UDC stayed 'not attached'. In this role the MTP/network gadget never attaches, even with VBUS present. On GA36-MB A33 the goodluckOS DT does not configure PH8 (usb0_id_det-gpios) as gpio_in with bias-pull-up: ga36mb-a23.dtsi has that setting, ga36mb-a33.dtsi does not. Proposed fix: in ga36mb-a33.dtsi define usb0_id_det_pin (PH8, gpio_in, bias-pull-up) and reference it from &usbphy (pinctrl-names/pinctrl-0).$_hme_en"
+        "O controlador OTG (MUSB) subiu em modo host, nao como periferico: o log tem 'MUSB HDRC host driver' ou 'VBUS_ERROR in a_wait_vrise' e o UDC ficou 'not attached'. Nesse papel o gadget MTP/rede nunca anexa, mesmo com VBUS presente.$_hme_pt" \
+        "The OTG controller (MUSB) came up in host mode, not peripheral: the log shows 'MUSB HDRC host driver' or 'VBUS_ERROR in a_wait_vrise' and the UDC stayed 'not attached'. In this role the MTP/network gadget never attaches, even with VBUS present.$_hme_en"
     HAS_HOST_MODE=1
 fi
 

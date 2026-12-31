@@ -650,11 +650,13 @@ if [ -r "$MSGS" ]; then
     _ml=$(grep -iE 'usb|musb|gadget|umtprd|ffs|ncm|usb0|udc|axp|vbus|otg|dropbear|udhcp' "$MSGS" 2>/dev/null | tail -n 100 || true)
     if [ -n "$_ml" ]; then
         printf '%s\n' "$_ml" >> "$RAW"
-        if printf '%s\n' "$_ml" | grep -Eq 'MUSB HDRC host driver|VBUS_ERROR in a_wait_vrise' 2>/dev/null; then
-            MSGS_HOST=1
-        fi
     else
         log "(sem linhas relevantes)"
+    fi
+    # Olha o arquivo inteiro, nao so a cauda: a linha do boot pode ter saido da
+    # ultima lista de 100 linhas relevantes.
+    if grep -Eiq 'MUSB HDRC host driver|VBUS_ERROR in a_wait_vrise' "$MSGS" 2>/dev/null; then
+        MSGS_HOST=1
     fi
 else
     log "(ausente ou sem permissao)"
@@ -662,6 +664,8 @@ fi
 
 sec "DMESG (linhas USB relevantes)"
 DMESG_READABLE=0
+DMESG_HOST=0
+DMESG_HOST_EV=""
 _dmesg_bin=$(find_tool dmesg 2>/dev/null || true)
 if [ -n "$_dmesg_bin" ]; then
     _dout="$SNAP/.dmesg-full"
@@ -670,6 +674,11 @@ if [ -n "$_dmesg_bin" ]; then
     _drc=$?
     if [ "$_drc" = 0 ]; then
         DMESG_READABLE=1
+        # Flag no dmesg inteiro (o ring pode ser maior que a cauda exibida).
+        if grep -Eiq 'MUSB HDRC host driver|VBUS_ERROR in a_wait_vrise' "$_dout" 2>/dev/null; then
+            DMESG_HOST=1
+            DMESG_HOST_EV=$(grep -Ei 'MUSB HDRC host driver|VBUS_ERROR in a_wait_vrise' "$_dout" 2>/dev/null | head -n 1 | cut -c1-200 || true)
+        fi
         grep -iE 'usb|musb|gadget|ffs|ncm|udc|axp|vbus|otg|phy|sunxi' "$_dout" 2>/dev/null | tail -n 120 > "$DMESG" || true
         if [ -s "$DMESG" ]; then
             sed 's/^/  /' "$DMESG" >> "$RAW"
@@ -700,12 +709,12 @@ MUSB_HOST_LOG=0
 MUSB_HOST_EVIDENCE=""
 if [ "$MSGS_HOST" = 1 ]; then
     MUSB_HOST_LOG=1
-    MUSB_HOST_EVIDENCE=$(grep -E 'MUSB HDRC host driver|VBUS_ERROR in a_wait_vrise' "$MSGS" 2>/dev/null | head -n 1 | cut -c1-200 || true)
+    MUSB_HOST_EVIDENCE=$(grep -Ei 'MUSB HDRC host driver|VBUS_ERROR in a_wait_vrise' "$MSGS" 2>/dev/null | head -n 1 | cut -c1-200 || true)
 fi
-if [ -s "$DMESG" ] && grep -Eq 'MUSB HDRC host driver|VBUS_ERROR in a_wait_vrise' "$DMESG" 2>/dev/null; then
+if [ "$DMESG_HOST" = 1 ]; then
     MUSB_HOST_LOG=1
     if [ -z "$MUSB_HOST_EVIDENCE" ]; then
-        MUSB_HOST_EVIDENCE=$(grep -E 'MUSB HDRC host driver|VBUS_ERROR in a_wait_vrise' "$DMESG" 2>/dev/null | head -n 1 | cut -c1-200 || true)
+        MUSB_HOST_EVIDENCE=$DMESG_HOST_EV
     fi
 fi
 fact musb_host_log "$MUSB_HOST_LOG"

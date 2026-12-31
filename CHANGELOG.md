@@ -16,8 +16,10 @@
 - Corrige o registro da 1.0.1: o primeiro log real tambem mostrava MUSB em
   modo host (`MUSB HDRC host driver` e `VBUS_ERROR in a_wait_vrise`), nao
   `b_idle`/`SessEnd`.
-- Dois novos cenarios de teste (19 no total): MUSB host com VBUS e MUSB host
-  com fallback serial, garantindo que a causa raiz apareca antes do fallback.
+- Tres novos cenarios de teste (20 no total): MUSB host com VBUS, MUSB host
+  com fallback serial (causa raiz antes do fallback) e texto de modelo nao fixo
+  no A33 (A23 nao recebe atribuicao errada ao A33); deteccao de MUSB host no
+  log inteiro (nao so na cauda) e case-insensitive.
 
 ## 1.0.1 - 2026-12-31
 
