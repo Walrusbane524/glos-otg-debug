@@ -47,6 +47,7 @@ status_of_snap() {
 
 # ---------------------------------------------------------------------------
 # 1) Avalia cada snapshot (lado do dispositivo)
+UDHCPC_SEEN=0
 for _snap in "$SNAPS"/*; do
     [ -d "$_snap" ] || continue
     _name=${_snap##*/}
@@ -74,10 +75,15 @@ for _snap in "$SNAPS"/*; do
     _ffs_ep1=$(getf "$_f" ffs_ep1)
     _usb0=$(getf "$_f" iface_usb0)
     _admin_up=$(getf "$_f" usb0_admin_up)
+    _carrier=$(getf "$_f" usb0_carrier)
     _ips=$(getf "$_f" usb0_ips)
     _udhcpd=$(getf "$_f" udhcpd_running)
+    _udhcpc=$(getf "$_f" udhcpc_running)
     _dropbear=$(getf "$_f" dropbear_running)
     _listen=$(getf "$_f" dropbear_listen)
+    if [ "$_mode" = network ] && [ "$_udhcpc" = 1 ]; then
+        UDHCPC_SEEN=1
+    fi
 
     _status=""
     _notes=""
@@ -133,6 +139,9 @@ for _snap in "$SNAPS"/*; do
         elif [ "$_admin_up" = 0 ]; then
             _status=USB0_DOWN
             _notes="usb0 existe, mas esta com link administrativo down"
+        elif [ "$_carrier" = 0 ]; then
+            _status=REDE_SEM_CARRIER
+            _notes="usb0 up, mas carrier=0 (host nao vinculou o driver NCM ou cabo so-carga)"
         else
             case " $_ips " in
                 *" 192.168.36.1 "*|*" 192.168.36.1/"*)
@@ -297,9 +306,16 @@ for _m in mtp network; do
                 "MTP: o gadget chegou a configured no lado do dispositivo em $_n snapshot(s). Se o PC ainda nao ve o R36S, o problema esta no PC/cabo/driver; rode a checklist do PC abaixo." \
                 "MTP: the gadget reached configured on the device side in $_n snapshot(s). If the PC still does not see the R36S, the remaining problem is on the PC/cable/driver; use the host checklist below."
         else
+            if [ "$UDHCPC_SEEN" = 1 ]; then
+                _udh_pt="; udhcpc (internet compartilhada do PC) ativo"
+                _udh_en="; udhcpc (PC internet sharing) running"
+            else
+                _udh_pt=""
+                _udh_en=""
+            fi
             add_finding REDE_OK P3 \
-                "Rede USB: usb0 com 192.168.36.1, udhcpd e dropbear ativos em $_n snapshot(s). Se o PC nao obtem IP ou nao acessa 192.168.36.1, o problema esta no PC/cabo/driver." \
-                "USB network: usb0 with 192.168.36.1, udhcpd and dropbear active in $_n snapshot(s). If the PC does not get an IP or cannot reach 192.168.36.1, the remaining problem is on the PC/cable/driver."
+                "Rede USB: usb0 com 192.168.36.1, udhcpd e dropbear ativos em $_n snapshot(s)$_udh_pt. Se o PC nao obtem IP ou nao acessa 192.168.36.1, o problema esta no PC/cabo/driver." \
+                "USB network: usb0 with 192.168.36.1, udhcpd and dropbear active in $_n snapshot(s)$_udh_en. If the PC does not get an IP or cannot reach 192.168.36.1, the remaining problem is on the PC/cable/driver."
         fi
     fi
 
@@ -315,8 +331,8 @@ for _m in mtp network; do
         case "$_st" in
             TROCA_FALHOU)
                 add_finding TESTE_ATIVO_FALHOU P2 \
-                    "O teste ativo nao conseguiu trocar o modo USB via usb-mode.sh (veja ACOES DO TESTE ATIVO no log). Use System Settings > USB ou o console serial como root e rode de novo sem --passive." \
-                    "The active test could not switch the USB mode through usb-mode.sh (see active-test actions in the log). Use System Settings > USB or the serial console as root, then run again without --passive."
+                    "O teste ativo nao conseguiu trocar o modo USB via usb-mode.sh (veja ACOES DO TESTE ATIVO no log). Confira o modo em System Settings > USB e rode de novo pelo launcher (tela do console) sem --passive." \
+                    "The active test could not switch the USB mode through usb-mode.sh (see active-test actions in the log). Check the mode in System Settings > USB and run again from the launcher (console screen) without --passive."
                 ;;
             SISTEMA_ANTIGO|UDC_AUSENTE) ;;
             NAO_ENUMERADO)
@@ -377,6 +393,11 @@ for _m in mtp network; do
                     "A interface usb0 existe, mas esta com link administrativo down. O script S30usb-gadget nao executou 'ip link set usb0 up' ou falhou antes disso." \
                     "Interface usb0 exists but is administratively down. S30usb-gadget did not run 'ip link set usb0 up' or failed before it."
                 ;;
+            REDE_SEM_CARRIER)
+                add_finding REDE_SEM_CARRIER P2 \
+                    "usb0 existe e esta up, mas sem carrier (usb0_carrier=0): do lado do dispositivo o link NCM nao foi ativado pelo PC. O UDC chegou a configured, entao confira no PC o driver NCM (especialmente no Windows), outro cabo de dados/porta ou se o PC desligou a porta." \
+                    "usb0 exists and is up but has no carrier (usb0_carrier=0): on the device side the NCM link was not brought up by the PC. The UDC reached configured, so check the NCM driver on the PC (especially on Windows), another data cable/port, or whether the PC suspended the port."
+                ;;
             IP_USB0_AUSENTE)
                 add_finding REDE_SEM_IP P1 \
                     "A interface usb0 existe, mas nao tem o IP 192.168.36.1. O PC nao conseguira acessar SSH nem compartilhar internet por esse endereco." \
@@ -420,14 +441,18 @@ if [ -f "$SESSION/teste_ativo_pulado" ]; then
             _why_pt="usb-mode.sh ausente neste goodluckOS"
             _why_en="usb-mode.sh missing in this goodluckOS"
             ;;
+        facts-incompletos)
+            _why_pt="coleta inicial incompleta (support_usb_mode ausente)"
+            _why_en="incomplete initial collection (support_usb_mode missing)"
+            ;;
         *)
             _why_pt=${_why:-modo passivo (--passive)}
             _why_en=${_why:-passive mode}
             ;;
     esac
     add_finding TESTE_ATIVO_PULADO P2 \
-        "O teste ativo de troca de modo nao rodou ($_why_pt). O diagnostico cobre apenas o modo atual; rode sem --passive ou pelo console como root para exercitar MTP e rede." \
-        "The active mode-switch test did not run ($_why_en). The diagnosis covers only the current mode; run without --passive or from a root console to exercise both MTP and network."
+        "O teste ativo de troca de modo nao rodou ($_why_pt). O diagnostico cobre apenas o modo atual; rode sem --passive pelo launcher (tela do console) para exercitar MTP e rede." \
+        "The active mode-switch test did not run ($_why_en). The diagnosis covers only the current mode; run without --passive from the launcher (console screen) to exercise both MTP and network."
 fi
 
 if [ ! -s "$FINDINGS" ]; then

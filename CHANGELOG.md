@@ -17,3 +17,7 @@
   histórico dos últimos 20 logs; nenhum envio de rede.
 - Pacote `glos-otg-debug.zip` validado pelas regras e pelo leitor real do App
   Installer do goodluckOS (commit `078c829`).
+- Após revisão independente: diagnóstico de `usb0` sem carrier
+  (`REDE_SEM_CARRIER`, P2), seleção mais estrita de `usb_online` com múltiplos
+  `power_supply`, fallback de saída fora da pasta do app, aviso de que o teste
+  ativo derruba SSH/console serial USB e textos de tempo/`REDE_OK` corrigidos.

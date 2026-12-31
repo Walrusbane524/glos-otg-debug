@@ -16,7 +16,8 @@ COMO INSTALAR
 
 COMO USAR
 1. Conecte o cabo de dados da porta OTG (USB-C) do R36S ao PC.
-2. Abra OTG Debug. O teste leva cerca de 30 segundos e nao pede interacao.
+2. Abra OTG Debug. O teste leva cerca de 50 a 60 segundos (inclui 20 s de
+   espera final) e nao pede interacao.
 3. START+SELECT fecha o app; espere a contagem ou pressione START+SELECT
    apenas depois que o log aparecer na tela.
 
@@ -34,6 +35,11 @@ O QUE FAZER COM O RESULTADO
   https://github.com/CodeZombie/goodluckOS/issues
 
 OPCOES AVANCADAS (console serial/SSH, como player ou root)
+  AVISO: por SSH/usb0 ou pelo console serial USB (ttyGS0), o teste ativo
+  reinicia o gadget e derruba a propria conexao no meio. Nesses canais use
+  --passive (so leitura). Para o teste ativo fora do launcher, rode destacado:
+    setsid sh run.sh --no-wait >/tmp/otg-debug-run.log 2>&1 &
+  e leia o resultado pelo cartao SD.
   sh run.sh --passive          so coleta o estado atual, sem trocar de modo
   sh run.sh --no-wait          sai imediatamente no fim
   sh run.sh --wait 0           idem
@@ -45,6 +51,9 @@ LIMITES
   dispositivo. A checklist do PC e necessaria para fechar o diagnostico.
 - O app nao altera kernel, DT ou arquivos do sistema; so le e chama
   usb-mode.sh (via doas) para alternar o modo USB.
+- REDE_OK exige usb0 com carrier, IP 192.168.36.1, udhcpd e dropbear (porta
+  22), como no goodluckOS atual; confira o driver NCM no PC se o link nao
+  subir (REDE_SEM_CARRIER).
 - Se o teste for interrompido no meio, confira System Settings > USB e
   reaplique o modo desejado.
 

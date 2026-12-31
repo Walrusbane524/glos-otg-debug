@@ -579,6 +579,32 @@ class OtgDebugTests(unittest.TestCase):
                 (env.root / "etc/player-flags/usb-mode").read_text().strip(), "network")
             self.assertIn("O modo USB inicial nao foi restaurado", res.stdout)
 
+    def test_power_supply_decoy_is_ignored(self):
+        for env in self.each_flavor():
+            # Nome com "usb" e ordenado antes de axp20x-usb, mas type nao e USB.
+            write(env.root, "sys/class/power_supply/aaa-usb-battery/type", "Battery\n")
+            write(env.root, "sys/class/power_supply/aaa-usb-battery/online", "0\n")
+            res = env.run(["--passive"])
+            self.assertEqual(res.returncode, 0, res.stdout)
+            head = env.findings()
+            self.assertNotIn("SEM_VBUS", head)
+            self.assertIn("MTP_OK", head)
+            self.assertIn("supply: name=axp20x-usb type=USB online=1", env.latest())
+
+    def test_network_no_carrier(self):
+        for env in self.each_flavor():
+            env.make_network()
+            write(env.root, "etc/player-flags/usb-mode", "network\n")
+            write(env.root, "sys/class/net/usb0/carrier", "0\n")
+            res = env.run(["--passive"])
+            self.assertEqual(res.returncode, 0, res.stdout)
+            head = env.findings()
+            self.assertIn("REDE_SEM_CARRIER", head)
+            self.assertIn("[P2]", head)
+            self.assertNotIn("REDE_OK", head)
+            self.assertNotIn("[P1]", head)
+            self.assertIn("usb0 exists and is up but has no carrier", env.issue())
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

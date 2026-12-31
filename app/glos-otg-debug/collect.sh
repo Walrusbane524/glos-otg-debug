@@ -243,6 +243,9 @@ PS_COUNT=0
 USB_ONLINE=""
 USB_POWER_TYPE=""
 USB_POWER_NAME=""
+USB_POWER_FALLBACK_NAME=""
+USB_POWER_FALLBACK_TYPE=""
+USB_POWER_FALLBACK_ONLINE=""
 sec "POWER SUPPLY"
 for _p in "$(rp /sys/class/power_supply)"/*; do
     [ -d "$_p" ] || continue
@@ -256,16 +259,32 @@ for _p in "$(rp /sys/class/power_supply)"/*; do
     if [ -r "$_p/uevent" ]; then
         sed 's/^/  /' "$_p/uevent" >> "$RAW" 2>/dev/null || true
     fi
-    case "$_pn $_pte" in
+    case "$_pn" in
         *[Uu][Ss][Bb]*)
-            if [ -z "$USB_POWER_NAME" ]; then
-                USB_POWER_NAME=$_pn
-                USB_POWER_TYPE=$_pte
-                USB_ONLINE=$_pon
-            fi
+            case "$_pte" in
+                [Uu][Ss][Bb])
+                    if [ -z "$USB_POWER_NAME" ]; then
+                        USB_POWER_NAME=$_pn
+                        USB_POWER_TYPE=$_pte
+                        USB_ONLINE=$_pon
+                    fi
+                    ;;
+                "")
+                    if [ -z "$USB_POWER_FALLBACK_NAME" ]; then
+                        USB_POWER_FALLBACK_NAME=$_pn
+                        USB_POWER_FALLBACK_TYPE=$_pte
+                        USB_POWER_FALLBACK_ONLINE=$_pon
+                    fi
+                    ;;
+            esac
             ;;
     esac
 done
+if [ -z "$USB_POWER_NAME" ] && [ -n "$USB_POWER_FALLBACK_NAME" ]; then
+    USB_POWER_NAME=$USB_POWER_FALLBACK_NAME
+    USB_POWER_TYPE=$USB_POWER_FALLBACK_TYPE
+    USB_ONLINE=$USB_POWER_FALLBACK_ONLINE
+fi
 [ "$PS_COUNT" -gt 0 ] || log "(nenhuma fonte em /sys/class/power_supply)"
 fact power_supply_count "$PS_COUNT"
 fact usb_power_name "$USB_POWER_NAME"

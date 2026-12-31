@@ -57,10 +57,11 @@ Requisitos: `zip`, `sha256sum`.
    automaticamente; não precisa navegar).
 3. O app espera 5 segundos para você conectar o cabo, coleta o estado inicial,
    troca para o outro modo, espera o PC enumerar, restaura o modo inicial e
-   coleta de novo. Leva cerca de **30 a 40 segundos** no total.
+   coleta de novo. Leva cerca de **50 a 60 segundos** no total (inclui 5 s
+   iniciais, até 17 s em MTP, 6 s em rede e 20 s de contagem final).
 4. Ao terminar, a tela mostra as principais causas, os snapshots e onde o log
-   foi salvo. **START + SELECT** fecha o app imediatamente; sem isso ele volta
-   ao launcher sozinho após cerca de 20 segundos.
+   foi salvo. **START + SELECT** fecha o app imediatamente (e encurta a espera
+   final); sem isso ele volta ao launcher sozinho após cerca de 20 segundos.
 
 O ideal é rodar uma vez com o R36S em **Files (MTP)** e, se quiser, outra com
 **Network** em *System Settings > USB*. O teste ativo em si já exercita os dois
@@ -110,7 +111,7 @@ Principais códigos e hipóteses:
 | `MTP_NAO_CONFIGURADO` / `REDE_NAO_CONFIGURADA` | O gadget não tem `ffs.mtp` / `ncm.usb0`. |
 | `GADGET_NAO_VINCULADO` | Gadget montado mas `UDC` vazio ou apontando para outro controlador. |
 | `UMTPRD_PARADO` / `FUNCTIONFS_INCOMPLETO` | O daemon do MTP não está rodando, ou falta o mount/endpoints de FunctionFS. |
-| `REDE_USB0_AUSENTE`, `REDE_USB0_DOWN`, `REDE_SEM_IP`, `REDE_UDHCPD_PARADO`, `REDE_DROPBEAR_PARADO`, `REDE_SSH_SEM_ESCUTA` | Falhas específicas da rede USB, na ordem em que o script as cria. |
+| `REDE_USB0_AUSENTE`, `REDE_USB0_DOWN`, `REDE_SEM_CARRIER`, `REDE_SEM_IP`, `REDE_UDHCPD_PARADO`, `REDE_DROPBEAR_PARADO`, `REDE_SSH_SEM_ESCUTA` | Falhas específicas da rede USB, na ordem em que o script as cria. `REDE_SEM_CARRIER` (P2) indica `usb0` up mas sem link com o host: o UDC enumerou, porém o PC não ativou o NCM (driver/cabo/porta). |
 | `REAPLICAR_MTP` / `REAPLICAR_REDE` | O modo falhou no boot mas passou depois de reaplicar `usb-mode.sh`; sugere estado de boot/ordem de inicialização, não hardware. |
 | `SISTEMA_ANTIGO` | O goodluckOS não tem os scripts atuais (`usb-mode.sh` / `S30usb-gadget` com MTP e NCM). |
 | `RESTAURACAO_FALHOU` | O app não conseguiu voltar ao modo inicial; reaplique em *System Settings > USB*. |
@@ -149,6 +150,23 @@ O app **não envia nada pela rede**; o `issue.md` é só um rascunho local.
 
 ## Opções de linha de comando (console serial / SSH)
 
+> **Atenção no console serial USB (`ttyGS0`) e no SSH por `usb0`:** o teste
+> ativo chama `usb-mode.sh`, que reinicia o gadget e faz unbind do USB. A
+> própria conexão de onde o app foi chamado cai no meio do teste (o `usb0` some
+> ao trocar para MTP; o console serial some junto com o gadget). Nesses canais
+> use `--passive`, que só lê o estado atual. Se precisar mesmo do teste ativo
+> sem estar pelo launcher, rode destacado para não morrer com o SIGHUP e leia
+> o resultado pelo cartão SD depois:
+>
+> ```sh
+> setsid sh run.sh --no-wait >/tmp/otg-debug-run.log 2>&1 &
+> ```
+>
+> O app trata `INT/TERM/HUP` com uma restauração curta de melhor esforço, mas
+> a queda da conexão pode deixar o modo intermediário; se isso acontecer,
+> reaplique em *System Settings > USB*. O caminho pretendido é abrir pelo
+> launcher (`TERMINAL=1`, `tty1`), onde a tela não depende do USB.
+
 Executando na pasta do app (ou via `sh /home/player/apps/glos-otg-debug/run.sh`):
 
 ```sh
@@ -183,6 +201,14 @@ o modo atual.
 - O resultado do lado do dispositivo não prova que o PC enumerou. `MTP_OK` /
   `REDE_OK` significam que o gadget chegou a `configured` e os serviços
   subiram; se o PC não vê, o problema restante é host/cabo/driver.
+- `REDE_OK` é estrito como o goodluckOS atual: exige `usb0` com carrier, IP
+  `192.168.36.1`, `udhcpd` rodando e `dropbear` escutando na porta 22. Se um
+  build futuro remover ou mudar o SSH, o código de `analyze.sh` precisa
+  acompanhar para não acusar `REDE_DROPBEAR_PARADO`/`REDE_SSH_SEM_ESCUTA`.
+- Se `HOME` não for gravável, o app tenta `/tmp/glos-otg-debug-<uid>` em vez
+  de gravar dentro da pasta do app (que o App Installer preserva em updates e
+  misturaria logs com dados do app); nesse caso copie o log antes de
+  reiniciar.
 - O app não promete um "fix" automático para divergência de hardware: ele
   coleta a evidência, testa reaplicação de modo e gera o material para corrigir
   ou abrir a issue com dados úteis.

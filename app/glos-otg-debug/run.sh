@@ -55,6 +55,10 @@ Uso: sh run.sh [opcoes]
 
 O teste ativo (padrao) exercita os dois modos via usb-mode.sh, restaura o
 modo inicial e grava latest.txt, issue.md e history/ na pasta de saida.
+
+Aviso: por SSH (usb0) ou pelo console serial USB (ttyGS0), o teste ativo
+derruba a conexao quando o gadget e reiniciado. Nesses canais use --passive
+ou rode destacado com setsid/nohup e leia o log pelo cartao SD.
 EOF
 }
 is_num() {
@@ -114,7 +118,7 @@ bad() { printf '%sERRO%s %s\n' "$R" "$N" "$*"; }
 has_cmd() { command -v "$1" >/dev/null 2>&1; }
 
 ensure_out() {
-    for _cand in "$OUT_ROOT" "${HOME:-/home/player}/glos-otg-debug" "$APP_DIR/data" "/tmp/glos-otg-debug-$(id -u 2>/dev/null || echo 0)"; do
+    for _cand in "$OUT_ROOT" "${HOME:-/home/player}/glos-otg-debug" "/tmp/glos-otg-debug-$(id -u 2>/dev/null || echo 0)"; do
         [ -n "$_cand" ] || continue
         mkdir -p "$_cand/history" 2>/dev/null || continue
         if ( : > "$_cand/.write-test" ) 2>/dev/null; then
@@ -298,8 +302,12 @@ if [ "$ACTIVE" != 1 ]; then
     action "TESTE ATIVO PULADO: --passive"
     warn "Modo passivo: o outro modo USB nao sera testado."
 else
-    _sup=$(awk -v k="support_usb_mode" 'index($0, k "=") == 1 {print substr($0, length(k) + 2); exit}' "$WORK/snapshots/00-inicial/facts" 2>/dev/null)
-    if [ "$_sup" != 1 ]; then
+    _sup=$(awk -v k="support_usb_mode" 'index($0, k "=") == 1 {v = substr($0, length(k) + 2); found = 1; exit} END {if (found) print v; else print "MISSING"}' "$WORK/snapshots/00-inicial/facts" 2>/dev/null)
+    if [ "$_sup" = MISSING ]; then
+        printf '%s\n' 'facts-incompletos' > "$WORK/teste_ativo_pulado"
+        action "TESTE ATIVO PULADO: coleta inicial incompleta (support_usb_mode ausente)"
+        warn "facts da coleta inicial nao registrou support_usb_mode; teste ativo nao executado."
+    elif [ "$_sup" != 1 ]; then
         printf '%s\n' 'no-usb-mode-script' > "$WORK/teste_ativo_pulado"
         action "TESTE ATIVO PULADO: /usr/local/bin/usb-mode.sh ausente"
         warn "usb-mode.sh nao existe neste sistema; so o estado atual sera analisado."
