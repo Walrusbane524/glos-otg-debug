@@ -205,12 +205,11 @@ Sem achados bloqueantes (0 P1); 1 P2 + 3 P3 tratados:
 
 ## Não verificado em hardware real (pendência explícita)
 
-- Validação da 1.0.2 no R36S físico: o diagnóstico foi confirmado no terceiro
-  log (2026-12-31), que apontou `MUSB_MODO_HOST` (P1) com VBUS presente e o
-  fallback como consequência. Falta a validação após o patch do DTS.
-- Aplicar a correção do DTS do A33 (PH8 com `bias-pull-up`) no goodluckOS,
-  gerar nova imagem/DTB e rodar a 1.0.2 no R36S: o MUSB deve subir como
-  periférico, o UDC chegar a `configured` e o MTP/rede enumerar no PC.
+- Validação pós-patch no R36S físico: o dono relatou em 2026-12-31 que, após
+  aplicar o patch do DTS do A33 (PH8 com `bias-pull-up`) e gravar o boot
+  image, tanto o MTP quanto o SSH pela rede USB (`usb0`, modo network)
+  passaram a funcionar. Falta anexar o `latest.txt` pós-patch (`MTP_OK` /
+  `REDE_OK`) e, se possível, repetir em outra unidade/revisão A33.
 - Confirmar também FEL sem cartão no mesmo cabo USB-A–USB-C (se aparece
   `1f3a:efe8` no `lsusb`) e testar outra porta/cabo/PC se necessário.
 - `doas /usr/local/bin/usb-mode.sh` como `player` já funcionou no aparelho
@@ -249,3 +248,11 @@ causa provável no PH8/`ga36mb-a33.dtsi`; os três snapshots ficaram
 `mtp -> network -> mtp` retornou `rc=0`. O app 1.0.2 se comportou como
 esperado; falta agora aplicar o patch no DTS do A33, reconstruir o boot image
 e confirmar a enumeração.
+
+Relatado em 2026-12-31 (pós-patch): depois de aplicar
+`goodluckos-a33-id-pinctrl.patch` (PH8 como `gpio_in` com `bias-pull-up`) e
+regravar o boot image no R36S GA36-MB A33, **MTP e SSH via cabo no modo
+network funcionaram**. Isso confirma a causa raiz (pino de ID/PH8) e a
+correção; o próximo `latest.txt` da 1.0.2 deve mostrar o UDC `configured` e
+`MTP_OK`/`REDE_OK`. Pendências: anexar esse log e propor o patch upstream
+(issue #297 / PR no goodluckOS).
