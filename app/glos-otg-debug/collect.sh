@@ -645,10 +645,14 @@ tail_file "$(rp /tmp/umtprd.log)" 100 "LOG /tmp/umtprd.log"
 
 sec "LOG /var/log/messages (linhas USB relevantes)"
 MSGS="$(rp /var/log/messages)"
+MSGS_HOST=0
 if [ -r "$MSGS" ]; then
     _ml=$(grep -iE 'usb|musb|gadget|umtprd|ffs|ncm|usb0|udc|axp|vbus|otg|dropbear|udhcp' "$MSGS" 2>/dev/null | tail -n 100 || true)
     if [ -n "$_ml" ]; then
         printf '%s\n' "$_ml" >> "$RAW"
+        if printf '%s\n' "$_ml" | grep -Eq 'MUSB HDRC host driver|VBUS_ERROR in a_wait_vrise' 2>/dev/null; then
+            MSGS_HOST=1
+        fi
     else
         log "(sem linhas relevantes)"
     fi
@@ -688,6 +692,24 @@ fi
 fact dmesg_readable "$DMESG_READABLE"
 fact dmesg_usb_lines "$DMESG_LINES"
 fact dmesg_probe_error "$DMESG_PROBE"
+
+# Papel do controlador OTG. Quando o MUSB sobe como host, o kernel registra
+# "MUSB HDRC host driver" e tenta a_wait_vrise (VBUS_ERROR); nesse papel o UDC
+# fica "not attached" e nenhum gadget (MTP/rede) anexa, mesmo com VBUS no PMIC.
+MUSB_HOST_LOG=0
+MUSB_HOST_EVIDENCE=""
+if [ "$MSGS_HOST" = 1 ]; then
+    MUSB_HOST_LOG=1
+    MUSB_HOST_EVIDENCE=$(grep -E 'MUSB HDRC host driver|VBUS_ERROR in a_wait_vrise' "$MSGS" 2>/dev/null | head -n 1 | cut -c1-200 || true)
+fi
+if [ -s "$DMESG" ] && grep -Eq 'MUSB HDRC host driver|VBUS_ERROR in a_wait_vrise' "$DMESG" 2>/dev/null; then
+    MUSB_HOST_LOG=1
+    if [ -z "$MUSB_HOST_EVIDENCE" ]; then
+        MUSB_HOST_EVIDENCE=$(grep -E 'MUSB HDRC host driver|VBUS_ERROR in a_wait_vrise' "$DMESG" 2>/dev/null | head -n 1 | cut -c1-200 || true)
+    fi
+fi
+fact musb_host_log "$MUSB_HOST_LOG"
+fact musb_host_evidence "$MUSB_HOST_EVIDENCE"
 
 sec "FIM DO SNAPSHOT"
 log "rotulo: $LABEL"

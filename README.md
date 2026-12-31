@@ -6,14 +6,17 @@ OTG** não funcionam. Ele coleta o estado do lado do console, testa os dois modo
 com `usb-mode.sh`, gera um log de texto fácil de copiar pelo leitor de cartão SD
 e monta um rascunho de issue em inglês para o goodluckOS.
 
-Versão atual: **1.0.1**.
+Versão atual: **1.0.2**.
 
 > **Escopo da validação:** os scripts são validados em um sistema simulado
 > (`/sys`, `/proc`, `/etc`, logs e comandos falsos), com `dash` e com applets
 > BusyBox, e o pacote é validado pelo leitor real do App Installer do goodluckOS
-> (commit `078c829`). **Ainda não foi executado em um R36S físico.** O
-> diagnóstico abaixo aponta hipóteses a partir das evidências coletadas; o
-> retorno do aparelho real é o que confirma a causa.
+> (commit `078c829`). As versões 1.0.0 e 1.0.1 já rodaram em um R36S físico
+> (GA36-MB A33), mas a enumeração USB ainda não foi observada nessa unidade:
+> o segundo log real mostrou VBUS presente e o MUSB em modo host
+> (`MUSB_MODO_HOST`). O diagnóstico aponta a causa provável a partir das
+> evidências coletadas; a validação completa depende de corrigir o DT/kernel e
+> observar o gadget chegar a `configured` no aparelho.
 
 ## Por que existe
 
@@ -110,9 +113,10 @@ Principais códigos e hipóteses:
 | Código | O que significa |
 |---|---|
 | `SEM_VBUS` | Nenhum snapshot viu `usb_online=1`. Cabo só-carga, PC desligado, cabo USB-C–USB-C (o GA36-MB costuma não entregar VBUS nesse caso; use USB-A–USB-C de dados) ou detecção de VBUS (PMIC/OTG) divergente. |
-| `VBUS_SEM_ENUMERACAO` | Há VBUS e o gadget foi vinculado, mas o UDC nunca chegou a `configured`. Suspeita: D+/D-, pino de ID, PHY USB ou cabo. |
+| `MUSB_MODO_HOST` | O log do kernel mostra o MUSB em modo host (`MUSB HDRC host driver` / `VBUS_ERROR in a_wait_vrise`) e o UDC não chega a `configured` mesmo com VBUS. No GA36-MB A33 falta no DT (`ga36mb-a33.dtsi`) configurar PH8 (`usb0_id_det-gpios`) como `gpio_in` com `bias-pull-up`, como existe no `ga36mb-a23.dtsi`; o controlador trata o console como host e o gadget MTP/rede nunca anexa. Não é falha de cabo. |
+| `VBUS_SEM_ENUMERACAO` | Há VBUS e o gadget foi vinculado, mas o UDC nunca chegou a `configured` (sem o MUSB em modo host). Suspeita: D+/D-, pino de ID, PHY USB ou cabo. |
 | `UDC_AUSENTE` | `/sys/class/udc` vazio: o driver MUSB/PHY não probeou. Aponta para DT, PMIC/VBUS ou kernel; o trecho do `dmesg` aparece no relatório quando legível. |
-| `MTP_FALLBACK_SERIAL` | O log do gadget indica que o goodluckOS desistiu do MTP após 15 s sem enumeração e ficou só com o console serial. |
+| `MTP_FALLBACK_SERIAL` | O log do gadget indica que o goodluckOS desistiu do MTP após 15 s sem enumeração e ficou só com o console serial. Se `MUSB_MODO_HOST` aparecer antes, o fallback é consequência dele. |
 | `MTP_NAO_CONFIGURADO` / `REDE_NAO_CONFIGURADA` | O gadget não tem `ffs.mtp` / `ncm.usb0`. |
 | `GADGET_NAO_VINCULADO` | Gadget montado mas `UDC` vazio ou apontando para outro controlador. |
 | `UMTPRD_PARADO` / `FUNCTIONFS_INCOMPLETO` | O daemon do MTP não está rodando, ou falta o mount/endpoints de FunctionFS. Quando `/dev/ffs-mtp` está montado sem permissão de leitura para `player` (modo padrão root-only do FunctionFS), os endpoints não são verificáveis e o app não acusa essa falha; o mount e o `umtprd` são checados. |
@@ -234,9 +238,10 @@ make verify-all         # tudo acima + empacotamento
 - `tests/test_otg_debug.py` monta `/sys`, `/proc`, `/etc`, `/run`, `/dev` e
   comandos falsos, e executa `run.sh` de ponta a ponta. Cobre MTP e rede
   saudáveis, UDC ausente, ausência de VBUS, VBUS sem enumeração, fallback
-  serial, falhas de umtprd/FunctionFS, falhas de rede, goodluckOS antigo, troca
-  ativa nos dois sentidos, falha de troca, falha de restauração e o caso em que
-  reaplicar o modo resolve.
+  serial, MUSB em modo host (com VBUS e com fallback serial), falhas de
+  umtprd/FunctionFS, falhas de rede, goodluckOS antigo, troca ativa nos dois
+  sentidos, falha de troca, falha de restauração e o caso em que reaplicar o
+  modo resolve.
 - `tests/app_zip_test.py` reproduz as regras estritas do App Installer e
   confere conteúdo, permissões, ícone 48×48 e execução do app extraído.
 - `tests/app_installer_real_test.py` baixa o `app-installer.cpp` do commit

@@ -54,6 +54,9 @@ LIMITES
 - Se nao houver VBUS (usb_online=0 em todos os snapshots), use cabo de dados
   USB-A para USB-C na porta OTG; cabo USB-C para USB-C costuma nao funcionar
   no GA36-MB/R36S.
+- Se aparecer MUSB_MODO_HOST, o controlador OTG subiu em modo host (no A33
+  falta no DT configurar PH8 com bias-pull-up); nao e falha de cabo e o
+  MTP/rede nao anexa enquanto o MUSB ficar em modo host.
 - REDE_OK exige usb0 com carrier, IP 192.168.36.1, udhcpd e dropbear (porta
   22), como no goodluckOS atual; confira o driver NCM no PC se o link nao
   subir (REDE_SEM_CARRIER).

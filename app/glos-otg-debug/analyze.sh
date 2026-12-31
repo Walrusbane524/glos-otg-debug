@@ -82,6 +82,7 @@ for _snap in "$SNAPS"/*; do
     _udhcpc=$(getf "$_f" udhcpc_running)
     _dropbear=$(getf "$_f" dropbear_running)
     _listen=$(getf "$_f" dropbear_listen)
+    _musb_host=$(getf "$_f" musb_host_log)
     if [ "$_mode" = network ] && [ "$_udhcpc" = 1 ]; then
         UDHCPC_SEEN=1
     fi
@@ -121,6 +122,7 @@ for _snap in "$SNAPS"/*; do
         elif [ "$_udc_state" != configured ]; then
             _status=NAO_ENUMERADO
             _notes="udc_state=${_udc_state:-?} vbus=${_online:--}"
+            [ "$_musb_host" = 1 ] && _notes="$_notes; MUSB em modo host (ID/PH8)"
         else
             _status=MTP_OK
             if [ "$_ffs_visible" = 0 ]; then
@@ -137,6 +139,7 @@ for _snap in "$SNAPS"/*; do
         elif [ "$_udc_state" != configured ]; then
             _status=NAO_ENUMERADO
             _notes="udc_state=${_udc_state:-?} vbus=${_online:--}"
+            [ "$_musb_host" = 1 ] && _notes="$_notes; MUSB em modo host (ID/PH8)"
         elif [ "$_usb0" != 1 ]; then
             _status=USB0_AUSENTE
             _notes="gadget NCM configurado, mas /sys/class/net/usb0 nao existe"
@@ -192,6 +195,8 @@ REAPPLY_MTP=0
 REAPPLY_REDE=0
 DMESG_PROBE=""
 FIRST_UDC_SNAP=""
+MUSB_HOST_SEEN=0
+MUSB_HOST_EV=""
 
 for _snap in "$SNAPS"/*; do
     [ -d "$_snap" ] || continue
@@ -201,6 +206,10 @@ for _snap in "$SNAPS"/*; do
     [ -f "$_snap/tentativa_falhou" ] && continue
     _st=$(status_of_snap "$_name")
     _online=$(getf "$_f" usb_online)
+    if [ "$(getf "$_f" musb_host_log)" = 1 ]; then
+        MUSB_HOST_SEEN=1
+        [ -n "$MUSB_HOST_EV" ] || MUSB_HOST_EV=$(getf "$_f" musb_host_evidence)
+    fi
     case "$_st" in
         SISTEMA_ANTIGO) OLD=1 ;;
         UDC_AUSENTE) UDC_ABSENT=1 ;;
@@ -257,7 +266,21 @@ if [ "$ANY_ONLINE" = 0 ]; then
     fi
 fi
 
-if [ "$ENUM_FAIL_ONLINE" -gt 0 ] && [ "$ANY_OK" = 0 ]; then
+HAS_HOST_MODE=0
+if [ "$MUSB_HOST_SEEN" = 1 ] && [ "$ANY_OK" = 0 ] && [ "$UDC_ABSENT" = 0 ]; then
+    _hme_pt=""
+    _hme_en=""
+    if [ -n "$MUSB_HOST_EV" ]; then
+        _hme_pt=" Evidencia no log do kernel: $MUSB_HOST_EV"
+        _hme_en=" Evidence from the kernel log: $MUSB_HOST_EV"
+    fi
+    add_finding MUSB_MODO_HOST P1 \
+        "O controlador OTG (MUSB) subiu em modo host, nao como periferico: o log tem 'MUSB HDRC host driver' ou 'VBUS_ERROR in a_wait_vrise' e o UDC ficou 'not attached'. Nesse papel o gadget MTP/rede nunca anexa, mesmo com VBUS presente. No GA36-MB A33 o DT do goodluckOS nao configura PH8 (usb0_id_det-gpios) como gpio_in com bias-pull-up: o ga36mb-a23.dtsi tem esse ajuste, o ga36mb-a33.dtsi nao. Proposta: no ga36mb-a33.dtsi criar usb0_id_det_pin (PH8, gpio_in, bias-pull-up) e usa-lo em &usbphy (pinctrl-names/pinctrl-0).$_hme_pt" \
+        "The OTG controller (MUSB) came up in host mode, not peripheral: the log shows 'MUSB HDRC host driver' or 'VBUS_ERROR in a_wait_vrise' and the UDC stayed 'not attached'. In this role the MTP/network gadget never attaches, even with VBUS present. On GA36-MB A33 the goodluckOS DT does not configure PH8 (usb0_id_det-gpios) as gpio_in with bias-pull-up: ga36mb-a23.dtsi has that setting, ga36mb-a33.dtsi does not. Proposed fix: in ga36mb-a33.dtsi define usb0_id_det_pin (PH8, gpio_in, bias-pull-up) and reference it from &usbphy (pinctrl-names/pinctrl-0).$_hme_en"
+    HAS_HOST_MODE=1
+fi
+
+if [ "$ENUM_FAIL_ONLINE" -gt 0 ] && [ "$ANY_OK" = 0 ] && [ "$HAS_HOST_MODE" = 0 ]; then
     add_finding VBUS_SEM_ENUMERACAO P1 \
         "Ha VBUS (usb_online=1) e o gadget foi vinculado, mas o UDC nao chegou a 'configured' em nenhum snapshot coletado. A suspeita principal e o caminho de dados/ID: D+/D-, pino de ID ou PHY USB, ou um cabo apenas de carga." \
         "VBUS is present (usb_online=1) and the gadget is bound, but the UDC never reached 'configured' in any collected snapshot. Main suspects are the data/ID path: D+/D-, the ID pin or the USB PHY, or a charge-only cable."
@@ -344,7 +367,7 @@ for _m in mtp network; do
                     :
                 elif [ "$_m" = network ] && [ "$REAPPLY_REDE" = 1 ]; then
                     :
-                elif [ "$HAS_NO_VBUS" = 0 ] && [ "$HAS_VBUS_ENUM" = 0 ] && [ "$ENUM_FAIL_ONLINE" -gt 0 ]; then
+                elif [ "$HAS_HOST_MODE" = 0 ] && [ "$HAS_NO_VBUS" = 0 ] && [ "$HAS_VBUS_ENUM" = 0 ] && [ "$ENUM_FAIL_ONLINE" -gt 0 ]; then
                     if [ "$_m" = mtp ]; then
                         add_finding MTP_NAO_ENUMERA P1 \
                             "O gadget MTP foi montado e vinculado, mas o UDC nao chegou a 'configured'. Ha VBUS, entao a suspeita e o caminho de dados/ID (D+/D-, pino de ID, PHY) ou o cabo." \
@@ -359,8 +382,8 @@ for _m in mtp network; do
             MTP_NAO_CONFIGURADO)
                 if [ "$FALLBACK_SEEN" = 1 ]; then
                     add_finding MTP_FALLBACK_SERIAL P1 \
-                        "O goodluckOS reduziu o gadget ao console serial depois de o MTP nao enumerar em 15s (log do gadget). O MTP nao ficou ativo para o teste; os dados de MTP do PC nao chegaram a ser exercitados." \
-                        "goodluckOS fell back to the serial-only gadget after MTP did not enumerate within 15s (gadget log). MTP stayed off during the test, so MTP data transfer was never exercised."
+                        "O goodluckOS reduziu o gadget ao console serial depois de o MTP nao enumerar em 15s (log do gadget). O MTP nao ficou ativo para o teste; os dados de MTP do PC nao chegaram a ser exercitados. Se MUSB_MODO_HOST aparece acima, ele e a causa anterior: o fallback e consequencia." \
+                        "goodluckOS fell back to the serial-only gadget after MTP did not enumerate within 15s (gadget log). MTP stayed off during the test, so MTP data transfer was never exercised. If MUSB_MODO_HOST is listed above, that is the earlier cause: this fallback is a consequence."
                 else
                     add_finding MTP_NAO_CONFIGURADO P1 \
                         "O gadget USB nao tem a funcao MTP (ffs.mtp): o modo ativo nao e MTP ou o script nao a criou. Se o modo esta em Files (MTP), o bind/fallback do boot falhou." \

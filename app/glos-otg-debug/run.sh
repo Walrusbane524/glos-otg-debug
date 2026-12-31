@@ -11,7 +11,7 @@ set -u
 LC_ALL=C
 
 APP_DIR=$(CDPATH= cd "$(dirname "$0")" && pwd) || exit 1
-APP_VERSION="1.0.1"
+APP_VERSION="1.0.2"
 export APP_VERSION
 SYSROOT="${GLOS_OTG_SYSROOT:-}"
 [ "$SYSROOT" = "/" ] && SYSROOT=""

@@ -146,7 +146,6 @@ exit 0
         self.tool("lsmod", "echo 'Module                  Size  Used by'\nexit 0\n")
         self.tool("doas", "exit 1\n")
         write(r, "test/dmesg",
-              "[    0.80] musb-hdrc musb-hdrc.1.auto: MUSB HDRC host driver\n"
               "[    0.81] usbcore: registered new interface driver musb-hdrc\n")
         write(r, "test/ps", "")
         write(r, "test/netstat", "Active Internet connections (only servers)\n")
@@ -461,6 +460,55 @@ class OtgDebugTests(unittest.TestCase):
             self.assertIn("MTP_NAO_CONFIGURADO", head)
             self.assertNotIn("VBUS_SEM_ENUMERACAO", head)
             self.assertIn("fell back to the serial-only gadget", env.issue())
+
+    def _set_musb_host_log(self, env):
+        write(env.root, "test/dmesg",
+              "[    2.75] musb-hdrc musb-hdrc.1.auto: MUSB HDRC host driver\n"
+              "[    4.65] musb-hdrc musb-hdrc.1.auto: VBUS_ERROR in a_wait_vrise (81, <SessEnd), retry #1, port1 00000100\n"
+              "[    5.10] musb-hdrc musb-hdrc.1.auto: VBUS_ERROR in a_wait_vrise (80, <SessEnd), retry #3, port1 00080108\n")
+
+    def test_musb_host_mode_with_vbus_reports_id_pin(self):
+        for env in self.each_flavor():
+            write(env.root, "sys/class/udc/musb-hdrc.1.auto/state", "not attached\n")
+            self._set_musb_host_log(env)
+            res = env.run(["--passive"])
+            self.assertEqual(res.returncode, 0, res.stdout)
+            head = env.findings()
+            self.assertIn("MUSB_MODO_HOST", head)
+            self.assertIn("[P1]", head)
+            self.assertNotIn("VBUS_SEM_ENUMERACAO", head)
+            self.assertNotIn("MTP_NAO_ENUMERA", head)
+            self.assertNotIn("SEM_VBUS", head)
+            self.assertIn("MUSB em modo host (ID/PH8)", head)
+            latest = env.latest()
+            self.assertIn("MUSB HDRC host driver", latest)
+            issue = env.issue()
+            self.assertIn("The OTG controller (MUSB) came up in host mode", issue)
+            self.assertIn("PH8", issue)
+            self.assertIn("ga36mb-a33.dtsi", issue)
+            self.assertIn("MUSB host-mode evidence in kernel log", issue)
+
+    def test_musb_host_mode_with_serial_fallback_keeps_root_cause_first(self):
+        for env in self.each_flavor():
+            rm(env.root, "sys/kernel/config/usb_gadget/g1/configs/c.1/ffs.mtp")
+            rm(env.root, "sys/kernel/config/usb_gadget/g1/functions/ffs.mtp")
+            rm(env.root, "dev/ffs-mtp")
+            write(env.root, "proc/mounts", "proc /proc proc rw 0 0\nconfigfs /sys/kernel/config configfs rw 0 0\n")
+            rm(env.root, "proc/202")
+            rm(env.root, "run/umtprd.pid")
+            write(env.root, "tmp/usb-gadget.log",
+                  "Starting USB Gadget (serial + mtp)...\n"
+                  "state after 15s: not attached\nnot enumerated: serial only\n")
+            write(env.root, "sys/class/udc/musb-hdrc.1.auto/state", "not attached\n")
+            self._set_musb_host_log(env)
+            res = env.run(["--passive"])
+            self.assertEqual(res.returncode, 0, res.stdout)
+            head = env.findings()
+            self.assertIn("MUSB_MODO_HOST", head)
+            self.assertIn("MTP_FALLBACK_SERIAL", head)
+            self.assertLess(head.index("MUSB_MODO_HOST"), head.index("MTP_FALLBACK_SERIAL"))
+            self.assertNotIn("VBUS_SEM_ENUMERACAO", head)
+            self.assertIn("this fallback is a consequence", env.issue())
 
     def test_mtp_daemon_and_functionfs_failures(self):
         for env in self.each_flavor():

@@ -46,6 +46,8 @@ GADGET_UDC=$(getf "$FIRST_FACTS" gadget_udc)
 ONLINE=$(getf "$FIRST_FACTS" usb_online)
 APPVER=$(getf "$FIRST_FACTS" app_version)
 DMESG_PROBE=$(getf "$FIRST_FACTS" dmesg_probe_error)
+MUSB_HOST=$(getf "$FIRST_FACTS" musb_host_log)
+MUSB_HOST_EV=$(getf "$FIRST_FACTS" musb_host_evidence)
 
 {
     printf '# goodluckOS USB OTG: MTP / USB network diagnostic report\n\n'
@@ -59,6 +61,9 @@ DMESG_PROBE=$(getf "$FIRST_FACTS" dmesg_probe_error)
     printf -- '- Saved USB mode (/etc/player-flags/usb-mode): %s\n' "${FLAG:-unknown}"
     printf -- '- UDC: %s (state=%s, bound gadget UDC=%s)\n' "${UDC:-none}" "${UDC_STATE:--}" "${GADGET_UDC:--}"
     printf -- '- USB power supply online: %s\n' "${ONLINE:--}"
+    if [ "$MUSB_HOST" = 1 ]; then
+        printf -- '- MUSB host-mode evidence in kernel log: `%s`\n' "${MUSB_HOST_EV:-MUSB HDRC host driver / VBUS_ERROR in a_wait_vrise}"
+    fi
     if [ -n "$DMESG_PROBE" ]; then
         printf -- '- dmesg probe/error line: `%s`\n' "$DMESG_PROBE"
     fi

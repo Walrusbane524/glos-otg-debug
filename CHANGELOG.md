@@ -1,5 +1,24 @@
 # Changelog
 
+## 1.0.2 - 2026-12-31
+
+- Novo diagnostico `MUSB_MODO_HOST` (P1): detecta pelo log do kernel
+  (`MUSB HDRC host driver` / `VBUS_ERROR in a_wait_vrise`) que o controlador
+  OTG subiu em modo host. Nesse estado o UDC fica `not attached` e o gadget
+  MTP/rede nunca anexa, mesmo com VBUS presente. O relatorio indica a causa
+  provavel no GA36-MB A33: falta no DT (`ga36mb-a33.dtsi`) configurar PH8
+  (`usb0_id_det-gpios`) como `gpio_in` com `bias-pull-up`, como existe no
+  `ga36mb-a23.dtsi`; o `issue.md` inclui a evidencia do log.
+- Diagnosticado no segundo log real (R36S GA36-MB A33, app 1.0.1): VBUS
+  presente (`online=1 present=1`) e bateria carregando, mas MUSB em modo host
+  desde o boot, UDC `not attached` e fallback serial-only apos 15 s. O teste
+  ativo `mtp -> network -> mtp` funcionou (`rc=0`); nao e falha de cabo.
+- Corrige o registro da 1.0.1: o primeiro log real tambem mostrava MUSB em
+  modo host (`MUSB HDRC host driver` e `VBUS_ERROR in a_wait_vrise`), nao
+  `b_idle`/`SessEnd`.
+- Dois novos cenarios de teste (19 no total): MUSB host com VBUS e MUSB host
+  com fallback serial, garantindo que a causa raiz apareca antes do fallback.
+
 ## 1.0.1 - 2026-12-31
 
 - Corrige falso positivo `FUNCTIONFS_INCOMPLETO` quando o app roda como
@@ -10,7 +29,8 @@
   GA36-MB/R36S, onde cabo USB-C para USB-C costuma nao entregar VBUS.
 - Novo cenario de teste com `/dev/ffs-mtp` sem permissao (17 cenarios).
 - Diagnosticado em log real de R36S A33: sem VBUS, UDC `not attached`, MUSB em
-  `b_idle`/`SessEnd`; `umtprd`, script MTP, `udhcpd` e `dropbear` presentes.
+  modo host (`MUSB HDRC host driver`, `VBUS_ERROR in a_wait_vrise`);
+  `umtprd`, script MTP, `udhcpd` e `dropbear` presentes.
 
 ## 1.0.0 - 2026-12-31
 
