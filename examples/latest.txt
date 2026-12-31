@@ -1,0 +1,1635 @@
+goodluckOS OTG Debug 1.0.2
+Gerado: 1970-05-05 08:16:31 +0000
+Pasta no cartao: HOME/glos-otg-debug (este arquivo: latest.txt)
+Para levar embora: remova o cartao SD e copie a pasta glos-otg-debug da particao HOME.
+Conteudo: diagnostico, acoes do teste ativo e snapshots brutos.
+
+goodluckOS OTG Debug - diagnostico
+===================================
+Causas provaveis e observacoes (P1 antes de P2/P3):
+  [P3] MTP_OK: MTP: o gadget chegou a configured no lado do dispositivo em 2 snapshot(s). Se o PC ainda nao ve o R36S, o problema esta no PC/cabo/driver; rode a checklist do PC abaixo.
+  [P3] REDE_OK: Rede USB: usb0 com 192.168.36.1, udhcpd e dropbear ativos em 1 snapshot(s); udhcpc (internet compartilhada do PC) ativo. Se o PC nao obtem IP ou nao acessa 192.168.36.1, o problema esta no PC/cabo/driver.
+
+Snapshots (lado do dispositivo):
+  00-inicial       alvo=mtp     resultado=MTP_OK                   udc=configured gadget=mtp     vbus=1
+    nota: endpoints de /dev/ffs-mtp nao visiveis como player (diretorio root-only); mount e umtprd presentes
+  10-network       alvo=network resultado=REDE_OK                  udc=configured gadget=network vbus=1
+  20-restaurado    alvo=mtp     resultado=MTP_OK                   udc=configured gadget=mtp     vbus=1
+    nota: endpoints de /dev/ffs-mtp nao visiveis como player (diretorio root-only); mount e umtprd presentes
+
+Checklist do PC (o R36S nao consegue ver o host):
+  - Use cabo de dados (nao so carga) na porta OTG USB-C do R36S e uma porta USB do PC.
+  - Linux: "lsusb -t" e "dmesg -w" ao conectar. O gadget deve aparecer como 1d6b:0104 (Serial + MTP ou Serial + Network).
+  - Linux, modo rede: "ip -br addr" deve mostrar a interface USB do PC em 192.168.36.x; teste "ping 192.168.36.1" e "ssh root@192.168.36.1".
+  - Windows: veja o Gerenciador de Dispositivos (MTP/Portable Device ou adaptador USB NCM). Em modo rede, instale o driver NCM se aparecer desconhecido.
+  - Teste outro PC e outro cabo; anote o que aparece em cada um no issue.md.
+
+Os logs completos estao em latest.txt; o rascunho de issue em ingles esta em issue.md.
+
+
+========================================================================
+ACOES DO TESTE ATIVO (usb-mode.sh)
+========================================================================
+1970-05-05 08:15:55 snapshot 00-inicial (modo alvo: mtp)
+1970-05-05 08:15:55 trocar modo para network
+  [rc=0]
+  Restarting USB Gadget...
+  Starting USB Gadget (serial + network)...
+1970-05-05 08:16:06 snapshot 10-network (modo alvo: network)
+1970-05-05 08:16:06 restaurar modo mtp
+  [rc=0]
+  Restarting USB Gadget...
+  Starting USB Gadget (serial + mtp)...
+1970-05-05 08:16:30 snapshot 20-restaurado (modo alvo: mtp)
+
+
+########################################################################
+SNAPSHOT 00-inicial (modo alvo: mtp)
+########################################################################
+
+===== CABECALHO =====
+snapshot: 00-inicial
+app: glos-otg-debug 1.0.2
+data_utc: 1970-05-05T08:15:50Z
+data_local: 1970-05-05 08:15:50 +0000
+uid: 1000  usuario: player
+uname: Linux goodluckOS 7.2.9-dirty #2 SMP PREEMPT Thu Dec 31 13:24:02 UTC 2026 armv7l GNU/Linux
+
+===== CMDLINE DO KERNEL =====
+root=/dev/mmcblk0p1 rootfstype=ext4 rootwait rw init=/sbin/init coherent_pool=4m loglevel=8 
+
+===== SISTEMA (os-release) =====
+NAME="goodluckOS"
+ID=goodluckos
+VERSION="0.0.1"
+PRETTY_NAME="goodluckOS 0.0.1"
+
+===== CPU (resumo) =====
+processor	: 0
+model name	: ARMv7 Processor rev 5 (v7l)
+Features	: half thumb fastmult vfp edsp neon vfpv3 tls vfpv4 idiva idivt vfpd32 lpae evtstrm 
+processor	: 1
+model name	: ARMv7 Processor rev 5 (v7l)
+Features	: half thumb fastmult vfp edsp neon vfpv3 tls vfpv4 idiva idivt vfpd32 lpae evtstrm 
+processor	: 2
+model name	: ARMv7 Processor rev 5 (v7l)
+Features	: half thumb fastmult vfp edsp neon vfpv3 tls vfpv4 idiva idivt vfpd32 lpae evtstrm 
+processor	: 3
+model name	: ARMv7 Processor rev 5 (v7l)
+Features	: half thumb fastmult vfp edsp neon vfpv3 tls vfpv4 idiva idivt vfpd32 lpae evtstrm 
+Hardware	: Allwinner sun8i Family
+Revision	: 0000
+
+===== DEVICE TREE (hardware) =====
+base: /sys/firmware/devicetree/base
+model: GA36-MB A33
+compatible: ga36mb,ga36mb-a33-handheld allwinner,sun8i-a33
+--- propriedades em nos usb/otg/axp/pmic/vbus ---
+/sys/firmware/devicetree/base/soc/usb@1c1a400/compatible = allwinner,sun8i-a23-ohci generic-ohci
+/sys/firmware/devicetree/base/soc/usb@1c1a400/clocks =  $  N
+/sys/firmware/devicetree/base/soc/usb@1c1a400/resets =  
+/sys/firmware/devicetree/base/soc/usb@1c1a400/phy-names = usb
+/sys/firmware/devicetree/base/soc/usb@1c1a400/status = okay
+/sys/firmware/devicetree/base/soc/usb@1c1a400/interrupts = I 
+/sys/firmware/devicetree/base/soc/usb@1c1a400/phys =  
+/sys/firmware/devicetree/base/soc/usb@1c1a400/reg = Á¤ 
+/sys/firmware/devicetree/base/soc/usb@1c1a400/name = usb
+/sys/firmware/devicetree/base/soc/usb@1c1a000/compatible = allwinner,sun8i-a23-ehci generic-ehci
+/sys/firmware/devicetree/base/soc/usb@1c1a000/clocks =  #
+/sys/firmware/devicetree/base/soc/usb@1c1a000/resets =  
+/sys/firmware/devicetree/base/soc/usb@1c1a000/phy-names = usb
+/sys/firmware/devicetree/base/soc/usb@1c1a000/status = okay
+/sys/firmware/devicetree/base/soc/usb@1c1a000/interrupts = H 
+/sys/firmware/devicetree/base/soc/usb@1c1a000/phys =  
+/sys/firmware/devicetree/base/soc/usb@1c1a000/reg = Á  
+/sys/firmware/devicetree/base/soc/usb@1c1a000/name = usb
+/sys/firmware/devicetree/base/soc/phy@1c19400/usb0_id_det-gpios =  
+/sys/firmware/devicetree/base/soc/phy@1c19400/usb0_vbus_power-supply = 
+/sys/firmware/devicetree/base/soc/rsb@1f03400/pmic@3a3/compatible = x-powers,axp223
+/sys/firmware/devicetree/base/soc/rsb@1f03400/pmic@3a3/gpio/compatible = x-powers,axp221-gpio
+/sys/firmware/devicetree/base/soc/rsb@1f03400/pmic@3a3/gpio/gpio-controller = 
+/sys/firmware/devicetree/base/soc/rsb@1f03400/pmic@3a3/gpio/#gpio-cells = 
+/sys/firmware/devicetree/base/soc/rsb@1f03400/pmic@3a3/gpio/name = gpio
+/sys/firmware/devicetree/base/soc/rsb@1f03400/pmic@3a3/adc/compatible = x-powers,axp221-adc
+/sys/firmware/devicetree/base/soc/rsb@1f03400/pmic@3a3/adc/#io-channel-cells = 
+/sys/firmware/devicetree/base/soc/rsb@1f03400/pmic@3a3/adc/name = adc
+/sys/firmware/devicetree/base/soc/rsb@1f03400/pmic@3a3/#interrupt-cells = 
+/sys/firmware/devicetree/base/soc/rsb@1f03400/pmic@3a3/interrupt-parent = 
+/sys/firmware/devicetree/base/soc/rsb@1f03400/pmic@3a3/interrupts = 
+/sys/firmware/devicetree/base/soc/rsb@1f03400/pmic@3a3/x-powers,system-power-controller = 
+/sys/firmware/devicetree/base/soc/rsb@1f03400/pmic@3a3/battery-power/compatible = x-powers,axp221-battery-power-supply
+/sys/firmware/devicetree/base/soc/rsb@1f03400/pmic@3a3/battery-power/monitored-battery = +
+/sys/firmware/devicetree/base/soc/rsb@1f03400/pmic@3a3/battery-power/status = okay
+/sys/firmware/devicetree/base/soc/rsb@1f03400/pmic@3a3/battery-power/name = battery-power
+/sys/firmware/devicetree/base/soc/rsb@1f03400/pmic@3a3/ac-power/compatible = x-powers,axp221-ac-power-supply
+/sys/firmware/devicetree/base/soc/rsb@1f03400/pmic@3a3/ac-power/status = disabled
+/sys/firmware/devicetree/base/soc/rsb@1f03400/pmic@3a3/ac-power/name = ac-power
+/sys/firmware/devicetree/base/soc/rsb@1f03400/pmic@3a3/regulators/x-powers,dcdc-freq = ¸
+/sys/firmware/devicetree/base/soc/rsb@1f03400/pmic@3a3/regulators/name = regulators
+/sys/firmware/devicetree/base/soc/rsb@1f03400/pmic@3a3/reg = £
+/sys/firmware/devicetree/base/soc/rsb@1f03400/pmic@3a3/usb-power/compatible = x-powers,axp223-usb-power-supply
+/sys/firmware/devicetree/base/soc/rsb@1f03400/pmic@3a3/usb-power/status = okay
+/sys/firmware/devicetree/base/soc/rsb@1f03400/pmic@3a3/usb-power/phandle = 
+/sys/firmware/devicetree/base/soc/rsb@1f03400/pmic@3a3/usb-power/name = usb-power
+/sys/firmware/devicetree/base/soc/rsb@1f03400/pmic@3a3/name = pmic
+/sys/firmware/devicetree/base/soc/rsb@1f03400/pmic@3a3/interrupt-controller = 
+/sys/firmware/devicetree/base/soc/pinctrl@1c20800/usb0-id-det-pin/pins = PH8
+/sys/firmware/devicetree/base/soc/pinctrl@1c20800/usb0-id-det-pin/phandle = 
+/sys/firmware/devicetree/base/soc/pinctrl@1c20800/usb0-id-det-pin/function = gpio_in
+/sys/firmware/devicetree/base/soc/pinctrl@1c20800/usb0-id-det-pin/bias-pull-up = 
+/sys/firmware/devicetree/base/soc/pinctrl@1c20800/usb0-id-det-pin/name = usb0-id-det-pin
+/sys/firmware/devicetree/base/soc/usb@1c19000/compatible = allwinner,sun8i-a33-musb
+/sys/firmware/devicetree/base/soc/usb@1c19000/clocks =  "
+/sys/firmware/devicetree/base/soc/usb@1c19000/resets =  
+/sys/firmware/devicetree/base/soc/usb@1c19000/extcon = 
+/sys/firmware/devicetree/base/soc/usb@1c19000/phy-names = usb
+/sys/firmware/devicetree/base/soc/usb@1c19000/status = okay
+/sys/firmware/devicetree/base/soc/usb@1c19000/interrupts = G 
+/sys/firmware/devicetree/base/soc/usb@1c19000/phys = 
+/sys/firmware/devicetree/base/soc/usb@1c19000/reg = Á 
+/sys/firmware/devicetree/base/soc/usb@1c19000/dr_mode = otg
+/sys/firmware/devicetree/base/soc/usb@1c19000/interrupt-names = mc
+/sys/firmware/devicetree/base/soc/usb@1c19000/name = usb
+
+===== REGULADORES =====
+regulator: name=regulator-dummy state= type=voltage microvolts=
+regulator: name=dummy-lradc-vref state= type=voltage microvolts=3000000
+regulator: name=vcc-aldo2 state=enabled type=voltage microvolts=2500000
+regulator: name=vcc-aldo3 state=enabled type=voltage microvolts=3000000
+regulator: name=eldo1 state=disabled type=voltage microvolts=700000
+regulator: name=eldo2 state=disabled type=voltage microvolts=700000
+regulator: name=eldo3 state=disabled type=voltage microvolts=700000
+regulator: name=dldo1 state=disabled type=voltage microvolts=700000
+regulator: name=dldo2 state=disabled type=voltage microvolts=700000
+regulator: name=vcc-dldo3 state=enabled type=voltage microvolts=3000000
+regulator: name=dldo4 state=disabled type=voltage microvolts=700000
+regulator: name=rtc_ldo state= type=voltage microvolts=3000000
+regulator: name=vcc-io state=enabled type=voltage microvolts=3300000
+regulator: name=ldo_io0 state=disabled type=voltage microvolts=3800000
+regulator: name=ldo_io1 state=disabled type=voltage microvolts=3800000
+regulator: name=vdd-sys state=enabled type=voltage microvolts=1100000
+regulator: name=vdd-cpu state=enabled type=voltage microvolts=1320000
+regulator: name=dcdc4 state=disabled type=voltage microvolts=1100000
+regulator: name=vcc-dram state=enabled type=voltage microvolts=1500000
+regulator: name=vcc-lcd state=enabled type=voltage microvolts=
+regulator: name=vdd-cpus-dc5ldo state=enabled type=voltage microvolts=1100000
+regulator: name=vcc-aldo1 state=enabled type=voltage microvolts=3000000
+
+===== POWER SUPPLY =====
+supply: name=axp20x-battery type=Battery online=1 present=1 status=Charging
+  DEVTYPE=power_supply
+  OF_NAME=battery-power
+  OF_FULLNAME=/soc/rsb@1f03400/pmic@3a3/battery-power
+  OF_COMPATIBLE_0=x-powers,axp221-battery-power-supply
+  OF_COMPATIBLE_N=1
+  POWER_SUPPLY_NAME=axp20x-battery
+  POWER_SUPPLY_TYPE=Battery
+  POWER_SUPPLY_STATUS=Charging
+  POWER_SUPPLY_HEALTH=Good
+  POWER_SUPPLY_PRESENT=1
+  POWER_SUPPLY_ONLINE=1
+  POWER_SUPPLY_VOLTAGE_MAX=4200000
+  POWER_SUPPLY_VOLTAGE_MIN=3300000
+  POWER_SUPPLY_VOLTAGE_MAX_DESIGN=4200000
+  POWER_SUPPLY_VOLTAGE_MIN_DESIGN=3300000
+  POWER_SUPPLY_VOLTAGE_NOW=4084300
+  POWER_SUPPLY_CURRENT_NOW=2000
+  POWER_SUPPLY_CHARGE_FULL_DESIGN=3000000
+  POWER_SUPPLY_CONSTANT_CHARGE_CURRENT=300000
+  POWER_SUPPLY_CONSTANT_CHARGE_CURRENT_MAX=300000
+  POWER_SUPPLY_CAPACITY=98
+  POWER_SUPPLY_TYPE=Battery
+supply: name=axp20x-usb type=USB online=1 present=1 status=
+  DEVTYPE=power_supply
+  OF_NAME=usb-power
+  OF_FULLNAME=/soc/rsb@1f03400/pmic@3a3/usb-power
+  OF_COMPATIBLE_0=x-powers,axp223-usb-power-supply
+  OF_COMPATIBLE_N=1
+  POWER_SUPPLY_NAME=axp20x-usb
+  POWER_SUPPLY_TYPE=USB
+  POWER_SUPPLY_HEALTH=Good
+  POWER_SUPPLY_PRESENT=1
+  POWER_SUPPLY_ONLINE=1
+  POWER_SUPPLY_VOLTAGE_MIN=4000000
+  POWER_SUPPLY_INPUT_CURRENT_LIMIT=-1
+  POWER_SUPPLY_TYPE=USB
+
+===== UDC (USB Device Controller) =====
+udc(s): musb-hdrc.2.auto
+musb-hdrc.2.auto/state: configured
+musb-hdrc.2.auto/function: g1
+musb-hdrc.2.auto/current_speed: high-speed
+musb-hdrc.2.auto/maximum_speed: high-speed
+musb-hdrc.2.auto/soft_connect: 
+  USB_UDC_NAME=musb-hdrc
+  USB_UDC_DRIVER=g1
+driver do UDC: musb-hdrc
+
+===== MODULOS USB =====
+modulos carregados: musb_hdrc sunxi_sram phy_sun4i_usb axp20x_usb_power libcomposite
+driver musb-hdrc em /sys/bus/platform/drivers: 1
+
+===== GADGET CONFIGFS (g1) =====
+gadget: /sys/kernel/config/usb_gadget/g1
+UDC vinculado: musb-hdrc.2.auto
+idVendor: 0x1d6b
+idProduct: 0x0104
+bcdDevice: 0x0100
+bcdUSB: 0x0200
+bDeviceClass: 0xef
+bDeviceSubClass: 0x02
+bDeviceProtocol: 0x01
+strings/0x409: manufacturer=goodluckOS product=GA36MB
+config c.1: configuration=Serial + MTP
+  MaxPower = 250
+  acm.usb0 -> ../../../../usb_gadget/g1/functions/acm.usb0
+  bmAttributes = 0x80
+  ffs.mtp -> ../../../../usb_gadget/g1/functions/ffs.mtp
+os_desc/use: 0
+configs/c.1/os_desc: (sem link)
+funcoes: acm.usb0 ffs.mtp 
+mount configfs: none /sys/kernel/config configfs rw,relatime 0 0
+
+===== MTP / FUNCTIONFS / PROCESSOS =====
+ffs-mtp montado: 1; endpoints visiveis: 0; endpoints: ep0=0 ep1=0 ep2=0 ep3=0
+endpoints de /dev/ffs-mtp nao sao legiveis por este usuario (diretorio root-only); checagem de ep0..ep3 limitada
+mtp /dev/ffs-mtp functionfs rw,relatime 0 0
+processos: umtprd=1 udhcpd=0 udhcpc=0 dropbear=1
+pidfiles: umtprd=vivo udhcpd=ausente udhcpc=ausente
+--- ps (processos USB relevantes) ---
+  207 root     /usr/sbin/dropbear -R
+  671 root     umtprd
+ 2387 player   grep -E umtprd|udhcpd|udhcpc|dropbear|usb-gadget
+
+===== REDE USB (usb0) =====
+interfaces: lo
+usb0 presente: 0 operstate=- carrier=- admin_up=- speed=- mac=-
+usb0 IPv4: nenhum
+--- ip -o link ---
+1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 qdisc noqueue qlen 1000\    link/loopback 00:00:00:00:00:00 brd 00:00:00:00:00:00
+--- ip -4 addr ---
+1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 qdisc noqueue qlen 1000
+    inet 127.0.0.1/8 scope host lo
+       valid_lft forever preferred_lft forever
+--- ip route ---
+--- /proc/net/dev ---
+Inter-|   Receive                                                |  Transmit
+ face |bytes    packets errs drop fifo frame compressed multicast|bytes    packets errs drop fifo colls carrier compressed
+    lo:    1000      12    0    0    0     0          0         0     1000      12    0    0    0     0       0          0
+--- /proc/net/route ---
+Iface	Destination	Gateway 	Flags	RefCnt	Use	Metric	Mask		MTU	Window	IRTT                                                       
+--- netstat -lnt ---
+Active Internet connections (only servers)
+Proto Recv-Q Send-Q Local Address           Foreign Address         State       
+tcp        0      0 0.0.0.0:22              0.0.0.0:*               LISTEN      
+
+===== SERVIDORES DA REDE USB =====
+dropbear rodando: 1; escutando na porta 22: 1; ip_forward=0
+--- /etc/udhcpd.conf ---
+# USB network mode (usb-mode.sh network): the PC on the other end of the cable gets
+# 192.168.36.2. No router or DNS, so the PC keeps its own default route.
+interface usb0
+start 192.168.36.2
+end 192.168.36.2
+max_leases 1
+# Leases are not kept: there is one address, for whatever is on the cable
+lease_file /dev/null
+opt subnet 255.255.255.0
+opt lease 86400
+--- /usr/share/udhcpc/usb0.script ---
+#!/bin/sh
+# udhcpc on usb0 (S30usb-gadget): the address a PC or phone that shares its internet hands out, with its route
+# and DNS. Unlike the default script, it leaves the console's own 192.168.36.1 on usb0.
+LEASE=/run/udhcpc.usb0.lease
+RESOLV=/etc/resolv.conf
+
+# resolv.conf may be a symlink to /tmp, so it is rewritten, not replaced
+drop_dns() {
+    t=$(mktemp)
+    grep -vE "# $interface\$" $RESOLV > "$t" 2>/dev/null
+    cat "$t" > $RESOLV
+    rm -f "$t"
+}
+
+drop_lease() {
+    [ -f $LEASE ] && ip addr del "$(cat $LEASE)" dev "$interface" 2>/dev/null
+    rm -f $LEASE
+    while ip route del default dev "$interface" 2>/dev/null; do :; done
+}
+
+case "$1" in
+    deconfig)
+        ip link set "$interface" up
+        drop_lease
+        drop_dns
+        ;;
+    renew|bound)
+        new="$ip/${mask:-${subnet:-24}}"
+        if [ "$(cat $LEASE 2>/dev/null)" != "$new" ]; then
+            drop_lease
+            ip addr add "$new" dev "$interface" && echo "$new" > $LEASE
+        fi
+        while ip route del default dev "$interface" 2>/dev/null; do :; done
+        for r in $router; do ip route add default via "$r" dev "$interface" && break; done
+        drop_dns
+        for d in $dns; do echo "nameserver $d # $interface" >> $RESOLV; done
+        ;;
+esac
+exit 0
+--- /etc/init.d/S50dropbear ---
+#!/bin/sh
+#
+# Starts dropbear sshd.
+#
+
+# Allow a few customizations from a config file
+test -r /etc/default/dropbear && . /etc/default/dropbear
+
+start() {
+	DROPBEAR_ARGS="$DROPBEAR_ARGS -R"
+
+	# If /etc/dropbear is a symlink to /var/run/dropbear, and
+	#   - the filesystem is RO (i.e. we can not rm the symlink),
+	#     create the directory pointed to by the symlink.
+	#   - the filesystem is RW (i.e. we can rm the symlink),
+	#     replace the symlink with an actual directory
+	if [ -L /etc/dropbear \
+	     -a "$(readlink /etc/dropbear)" = "/var/run/dropbear" ]
+	then
+		if rm -f /etc/dropbear >/dev/null 2>&1; then
+			mkdir -p /etc/dropbear
+		else
+			echo "No persistent location to store SSH host keys. New keys will be"
+			echo "generated at each boot. Are you sure this is what you want to do?"
+			mkdir -p "$(readlink /etc/dropbear)"
+		fi
+	fi
+
+	printf "Starting dropbear sshd: "
+	umask 077
+
+	start-stop-daemon -S -q -p /var/run/dropbear.pid \
+		--exec /usr/sbin/dropbear -- $DROPBEAR_ARGS
+	[ $? = 0 ] && echo "OK" || echo "FAIL"
+}
+stop() {
+	printf "Stopping dropbear sshd: "
+	start-stop-daemon -K -q -p /var/run/dropbear.pid
+	[ $? = 0 ] && echo "OK" || echo "FAIL"
+}
+restart() {
+	stop
+	start
+}
+
+case "$1" in
+  start)
+  	start
+	;;
+  stop)
+  	stop
+	;;
+  restart|reload)
+  	restart
+	;;
+  *)
+	echo "Usage: $0 {start|stop|restart}"
+	exit 1
+esac
+
+script usb0.script: presente
+init S50dropbear: presente
+
+===== SCRIPTS E CONFIGURACAO DO GOODLUCKOS =====
+usb-mode.sh: 1 (arquivo: /usr/local/bin/usb-mode.sh)
+S30usb-gadget: presente; suporta MTP: 1; suporta rede NCM: 1
+modo salvo em /etc/player-flags/usb-mode: mtp
+umtprd.conf: 1; doas permite usb-mode.sh: 1
+permite executar usb-mode.sh via doas? 1
+  doas.conf:8:permit nopass player as root cmd usb-mode.sh
+  doas.conf:9:permit nopass player as root cmd /usr/local/bin/usb-mode.sh
+
+===== LOG /tmp/usb-gadget.log =====
+arquivo: /tmp/usb-gadget.log
+state after 15s: not attached
+state after 15s: configured
+
+===== LOG /tmp/umtprd.log =====
+arquivo: /tmp/umtprd.log
+[uMTPrd - 08:15:36 - Info] uMTP Responder
+[uMTPrd - 08:15:36 - Info] Version: v1.8.1 compiled Dec 29 2026@17:26:02
+[uMTPrd - 08:15:36 - Info] (c) 2018 - 2025 Viveris Technologies
+[uMTPrd - 08:15:36 - Info] Add storage HOME - Root Path: /home/player - UID: -1 - GID: -1 - Flags: 0x00000000
+[uMTPrd - 08:15:36 - Info] Add storage External card - Root Path: /media/external - UID: -1 - GID: -1 - Flags: 0x00000002
+[uMTPrd - 08:15:36 - Info] USB Device path : /dev/ffs-mtp/ep0
+[uMTPrd - 08:15:36 - Info] USB In End point path : /dev/ffs-mtp/ep1
+[uMTPrd - 08:15:36 - Info] USB Out End point path : /dev/ffs-mtp/ep2
+[uMTPrd - 08:15:36 - Info] USB Event End point path : /dev/ffs-mtp/ep3
+[uMTPrd - 08:15:36 - Info] USB Max packet size : 0x200 bytes
+[uMTPrd - 08:15:36 - Info] USB Max write buffer size : 0x2000 bytes
+[uMTPrd - 08:15:36 - Info] USB Max read buffer size : 0x2000 bytes
+[uMTPrd - 08:15:36 - Info] Read file buffer size : 0x100000 bytes
+[uMTPrd - 08:15:36 - Info] Manufacturer string : goodluckOS
+[uMTPrd - 08:15:36 - Info] Product string : GA36MB
+[uMTPrd - 08:15:36 - Info] Serial string : 0123456789
+[uMTPrd - 08:15:36 - Info] Firmware Version string : goodluckOS
+[uMTPrd - 08:15:36 - Info] MTP Exstensions string : microsoft.com: 1.0; android.com: 1.0;
+[uMTPrd - 08:15:36 - Info] Interface string : MTP
+[uMTPrd - 08:15:36 - Info] USB Vendor ID : 0x1D6B
+[uMTPrd - 08:15:36 - Info] USB Product ID : 0x0100
+[uMTPrd - 08:15:36 - Info] USB class ID : 0x06
+[uMTPrd - 08:15:36 - Info] USB subclass ID : 0x01
+[uMTPrd - 08:15:36 - Info] USB Protocol ID : 0x01
+[uMTPrd - 08:15:36 - Info] USB Device version : 0x3008
+[uMTPrd - 08:15:36 - Info] USB FunctionFS Mode
+[uMTPrd - 08:15:36 - Info] Wait for connection : 0
+[uMTPrd - 08:15:36 - Info] Loop on disconnect : 1
+[uMTPrd - 08:15:36 - Info] Show hidden files : 1
+[uMTPrd - 08:15:36 - Info] File creation umask : System default umask
+[uMTPrd - 08:15:36 - Info] Default UID : 0
+[uMTPrd - 08:15:36 - Info] Default GID : 0
+[uMTPrd - 08:15:36 - Info] inotify : yes
+[uMTPrd - 08:15:36 - Info] Sync when close : no
+
+===== LOG /var/log/messages (linhas USB relevantes) =====
+May  5 08:09:47 goodluckOS kern.info kernel: [    0.052061] usbcore: registered new interface driver usbfs
+May  5 08:09:47 goodluckOS kern.info kernel: [    0.052155] usbcore: registered new interface driver hub
+May  5 08:09:47 goodluckOS kern.info kernel: [    0.052223] usbcore: registered new device driver usb
+May  5 08:09:47 goodluckOS kern.info kernel: [    0.209879] usbcore: registered new interface driver usbhid
+May  5 08:09:47 goodluckOS kern.info kernel: [    0.209922] usbhid: USB HID core driver
+May  5 08:09:47 goodluckOS kern.info kernel: [    0.266122] axp20x-rsb sunxi-rsb-3a3: AXP20x variant AXP223 found
+May  5 08:09:47 goodluckOS kern.info kernel: [    0.270237] input: axp20x-pek as /devices/platform/soc/1f03400.rsb/sunxi-rsb-3a3/axp221-pek/input/input1
+May  5 08:09:47 goodluckOS kern.warn kernel: [    0.271488] axp20x-adc axp22x-adc: DMA mask not set
+May  5 08:09:47 goodluckOS kern.warn kernel: [    0.272710] axp20x-battery-power-supply axp20x-battery-power-supply: DMA mask not set
+May  5 08:09:47 goodluckOS kern.err kernel: [    0.273510] axp20x-battery-power-supply axp20x-battery-power-supply: couldn't set ccc from DT: fallback to min value
+May  5 08:09:47 goodluckOS kern.warn kernel: [    0.274865] axp20x-usb-power-supply axp20x-usb-power-supply: DMA mask not set
+May  5 08:09:47 goodluckOS kern.info kernel: [    0.276665] axp20x-rsb sunxi-rsb-3a3: AXP20X driver loaded
+May  5 08:09:47 goodluckOS kern.warn kernel: [    2.791756] usb_phy_generic usb_phy_generic.1.auto: dummy supplies not allowed for exclusive requests (id=vbus)
+May  5 08:09:47 goodluckOS kern.info kernel: [    2.806306] musb-hdrc musb-hdrc.2.auto: MUSB HDRC host driver
+May  5 08:09:47 goodluckOS kern.info kernel: [    2.813704] musb-hdrc musb-hdrc.2.auto: new USB bus registered, assigned bus number 1
+May  5 08:09:47 goodluckOS kern.info kernel: [    2.824802] usb usb1: New USB device found, idVendor=1d6b, idProduct=0002, bcdDevice= 7.02
+May  5 08:09:47 goodluckOS kern.info kernel: [    2.836576] usb usb1: New USB device strings: Mfr=3, Product=2, SerialNumber=1
+May  5 08:09:47 goodluckOS kern.info kernel: [    2.852031] usb usb1: Product: MUSB HDRC host driver
+May  5 08:09:47 goodluckOS kern.info kernel: [    2.858740] usb usb1: Manufacturer: Linux 7.2.9-dirty musb-hcd
+May  5 08:09:47 goodluckOS kern.info kernel: [    2.866237] usb usb1: SerialNumber: musb-hdrc.2.auto
+May  5 08:09:47 goodluckOS kern.info kernel: [    2.873527] hub 1-0:1.0: USB hub found
+May  5 08:09:47 goodluckOS kern.info kernel: [    2.888422] ehci-platform 1c1a000.usb: EHCI Host Controller
+May  5 08:09:47 goodluckOS kern.info kernel: [    2.888910] ohci-platform 1c1a400.usb: Generic Platform OHCI controller
+May  5 08:09:47 goodluckOS kern.info kernel: [    2.894045] ehci-platform 1c1a000.usb: new USB bus registered, assigned bus number 2
+May  5 08:09:47 goodluckOS kern.info kernel: [    2.900792] ohci-platform 1c1a400.usb: new USB bus registered, assigned bus number 3
+May  5 08:09:47 goodluckOS kern.info kernel: [    2.946987] ohci-platform 1c1a400.usb: irq 176, io mem 0x01c1a400
+May  5 08:09:47 goodluckOS kern.info kernel: [    2.947078] ehci-platform 1c1a000.usb: irq 175, io mem 0x01c1a000
+May  5 08:09:47 goodluckOS kern.info kernel: [    2.985150] ehci-platform 1c1a000.usb: USB 2.0 started, EHCI 1.00
+May  5 08:09:47 goodluckOS kern.info kernel: [    2.992800] usb usb2: New USB device found, idVendor=1d6b, idProduct=0002, bcdDevice= 7.02
+May  5 08:09:47 goodluckOS kern.info kernel: [    3.004156] usb usb2: New USB device strings: Mfr=3, Product=2, SerialNumber=1
+May  5 08:09:47 goodluckOS kern.info kernel: [    3.014294] usb usb2: Product: EHCI Host Controller
+May  5 08:09:47 goodluckOS kern.info kernel: [    3.020632] usb usb2: Manufacturer: Linux 7.2.9-dirty ehci_hcd
+May  5 08:09:47 goodluckOS kern.info kernel: [    3.027948] usb usb2: SerialNumber: 1c1a000.usb
+May  5 08:09:47 goodluckOS kern.info kernel: [    3.034612] hub 2-0:1.0: USB hub found
+May  5 08:09:47 goodluckOS kern.info kernel: [    3.045651] usb usb3: New USB device found, idVendor=1d6b, idProduct=0001, bcdDevice= 7.02
+May  5 08:09:47 goodluckOS kern.info kernel: [    3.056841] usb usb3: New USB device strings: Mfr=3, Product=2, SerialNumber=1
+May  5 08:09:47 goodluckOS kern.info kernel: [    3.066859] usb usb3: Product: Generic Platform OHCI controller
+May  5 08:09:47 goodluckOS kern.info kernel: [    3.074200] usb usb3: Manufacturer: Linux 7.2.9-dirty ohci_hcd
+May  5 08:09:47 goodluckOS kern.info kernel: [    3.081482] usb usb3: SerialNumber: 1c1a400.usb
+May  5 08:09:47 goodluckOS kern.info kernel: [    3.088082] hub 3-0:1.0: USB hub found
+May  5 08:09:49 goodluckOS authpriv.info dropbear[207]: Running in background
+May  5 08:12:13 goodluckOS authpriv.info doas: player ran command /usr/local/bin/usb-mode.sh network as root from /home/player
+May  5 08:12:14 goodluckOS kern.info kernel: [  150.623634] ffs_data_put(): freeing
+May  5 08:12:15 goodluckOS kern.info kernel: [  150.750873] configfs-gadget.g1 gadget.0: HOST MAC 06:12:00:00:3c:ed
+May  5 08:12:15 goodluckOS kern.info kernel: [  150.757365] configfs-gadget.g1 gadget.0: MAC 02:12:00:00:3c:ed
+May  5 08:12:24 goodluckOS authpriv.info dropbear[433]: Child connection from 192.168.36.2:60604
+May  5 08:12:24 goodluckOS authpriv.info dropbear[433]: Generated hostkey /etc/dropbear/dropbear_ed25519_host_key, fingerprint is SHA256:ktTc5QXdKXLH3Z2g53uH5s9kDIHufD8F+Pk8RYP0En0
+May  5 08:12:40 goodluckOS authpriv.warn dropbear[433]: Bad password attempt for 'root' from 192.168.36.2:60604
+May  5 08:12:42 goodluckOS authpriv.info dropbear[433]: Exit before auth from <192.168.36.2:60604>: (user 'root', 1 fails): Error reading: Connection reset by peer
+May  5 08:13:29 goodluckOS authpriv.info dropbear[441]: Child connection from 192.168.36.2:53233
+May  5 08:13:32 goodluckOS authpriv.notice dropbear[441]: Password auth succeeded for 'root' from 192.168.36.2:53233
+May  5 08:13:40 goodluckOS authpriv.info dropbear[441]: Exit (root) from <192.168.36.2:53233>: Disconnect received
+May  5 08:15:34 goodluckOS authpriv.info doas: player ran command /usr/local/bin/usb-mode.sh mtp as root from /home/player
+May  5 08:15:44 goodluckOS authpriv.info doas: player ran command appctl launch-application cd '/home/player/apps/glos-otg-debug' && sh run.sh 1 as root from /home/player
+May  5 08:15:44 goodluckOS user.warn kernel: [  360.598155] appd: launching app: cd '/home/player/apps/glos-otg-debug' && sh run.sh
+
+===== DMESG (linhas USB relevantes) =====
+  [    0.000000] Booting Linux on physical CPU 0x0
+  [    0.000000] arch_timer: cp15 timer running at 24.00MHz (sec-phys).
+  [    0.052061] usbcore: registered new interface driver usbfs
+  [    0.052155] usbcore: registered new interface driver hub
+  [    0.052223] usbcore: registered new device driver usb
+  [    0.207692] sunxi-wdt 1c20ca0.watchdog: Watchdog enabled (timeout=16 sec, nowayout=0)
+  [    0.209879] usbcore: registered new interface driver usbhid
+  [    0.209922] usbhid: USB HID core driver
+  [    0.254414] sun8i-a23-r-pinctrl 1f02c00.pinctrl: initialized sunXi PIO driver
+  [    0.265490] sunxi-rsb 1f03400.rsb: RSB running at 3000000 Hz
+  [    0.266122] axp20x-rsb sunxi-rsb-3a3: AXP20x variant AXP223 found
+  [    0.270237] input: axp20x-pek as /devices/platform/soc/1f03400.rsb/sunxi-rsb-3a3/axp221-pek/input/input1
+  [    0.271488] axp20x-adc axp22x-adc: DMA mask not set
+  [    0.272710] axp20x-battery-power-supply axp20x-battery-power-supply: DMA mask not set
+  [    0.273510] axp20x-battery-power-supply axp20x-battery-power-supply: couldn't set ccc from DT: fallback to min value
+  [    0.274865] axp20x-usb-power-supply axp20x-usb-power-supply: DMA mask not set
+  [    0.276665] axp20x-rsb sunxi-rsb-3a3: AXP20X driver loaded
+  [    0.282826] sun8i-a33-pinctrl 1c20800.pinctrl: initialized sunXi PIO driver
+  [    1.997804] sunxi-mmc 1c10000.mmc: initialized, max. request size: 16384 KB
+  [    1.997804] sunxi-mmc 1c0f000.mmc: initialized, max. request size: 16384 KB
+  [    2.791756] usb_phy_generic usb_phy_generic.1.auto: dummy supplies not allowed for exclusive requests (id=vbus)
+  [    2.806306] musb-hdrc musb-hdrc.2.auto: MUSB HDRC host driver
+  [    2.813704] musb-hdrc musb-hdrc.2.auto: new USB bus registered, assigned bus number 1
+  [    2.824802] usb usb1: New USB device found, idVendor=1d6b, idProduct=0002, bcdDevice= 7.02
+  [    2.836576] usb usb1: New USB device strings: Mfr=3, Product=2, SerialNumber=1
+  [    2.852031] usb usb1: Product: MUSB HDRC host driver
+  [    2.858740] usb usb1: Manufacturer: Linux 7.2.9-dirty musb-hcd
+  [    2.866237] usb usb1: SerialNumber: musb-hdrc.2.auto
+  [    2.873527] hub 1-0:1.0: USB hub found
+  [    2.888422] ehci-platform 1c1a000.usb: EHCI Host Controller
+  [    2.888910] ohci-platform 1c1a400.usb: Generic Platform OHCI controller
+  [    2.894045] ehci-platform 1c1a000.usb: new USB bus registered, assigned bus number 2
+  [    2.900792] ohci-platform 1c1a400.usb: new USB bus registered, assigned bus number 3
+  [    2.946987] ohci-platform 1c1a400.usb: irq 176, io mem 0x01c1a400
+  [    2.947078] ehci-platform 1c1a000.usb: irq 175, io mem 0x01c1a000
+  [    2.985150] ehci-platform 1c1a000.usb: USB 2.0 started, EHCI 1.00
+  [    2.992800] usb usb2: New USB device found, idVendor=1d6b, idProduct=0002, bcdDevice= 7.02
+  [    3.004156] usb usb2: New USB device strings: Mfr=3, Product=2, SerialNumber=1
+  [    3.014294] usb usb2: Product: EHCI Host Controller
+  [    3.020632] usb usb2: Manufacturer: Linux 7.2.9-dirty ehci_hcd
+  [    3.027948] usb usb2: SerialNumber: 1c1a000.usb
+  [    3.034612] hub 2-0:1.0: USB hub found
+  [    3.045651] usb usb3: New USB device found, idVendor=1d6b, idProduct=0001, bcdDevice= 7.02
+  [    3.056841] usb usb3: New USB device strings: Mfr=3, Product=2, SerialNumber=1
+  [    3.066859] usb usb3: Product: Generic Platform OHCI controller
+  [    3.074200] usb usb3: Manufacturer: Linux 7.2.9-dirty ohci_hcd
+  [    3.081482] usb usb3: SerialNumber: 1c1a400.usb
+  [    3.088082] hub 3-0:1.0: USB hub found
+  [  150.623634] ffs_data_put(): freeing
+  [  150.750873] configfs-gadget.g1 gadget.0: HOST MAC 06:12:00:00:3c:ed
+  [  150.757365] configfs-gadget.g1 gadget.0: MAC 02:12:00:00:3c:ed
+  [  360.598155] appd: launching app: cd '/home/player/apps/glos-otg-debug' && sh run.sh
+
+===== FIM DO SNAPSHOT =====
+rotulo: 00-inicial
+
+
+########################################################################
+SNAPSHOT 10-network (modo alvo: network)
+########################################################################
+
+===== CABECALHO =====
+snapshot: 10-network
+app: glos-otg-debug 1.0.2
+data_utc: 1970-05-05T08:16:02Z
+data_local: 1970-05-05 08:16:02 +0000
+uid: 1000  usuario: player
+uname: Linux goodluckOS 7.2.9-dirty #2 SMP PREEMPT Thu Dec 31 13:24:02 UTC 2026 armv7l GNU/Linux
+
+===== CMDLINE DO KERNEL =====
+root=/dev/mmcblk0p1 rootfstype=ext4 rootwait rw init=/sbin/init coherent_pool=4m loglevel=8 
+
+===== SISTEMA (os-release) =====
+NAME="goodluckOS"
+ID=goodluckos
+VERSION="0.0.1"
+PRETTY_NAME="goodluckOS 0.0.1"
+
+===== CPU (resumo) =====
+processor	: 0
+model name	: ARMv7 Processor rev 5 (v7l)
+Features	: half thumb fastmult vfp edsp neon vfpv3 tls vfpv4 idiva idivt vfpd32 lpae evtstrm 
+processor	: 1
+model name	: ARMv7 Processor rev 5 (v7l)
+Features	: half thumb fastmult vfp edsp neon vfpv3 tls vfpv4 idiva idivt vfpd32 lpae evtstrm 
+processor	: 2
+model name	: ARMv7 Processor rev 5 (v7l)
+Features	: half thumb fastmult vfp edsp neon vfpv3 tls vfpv4 idiva idivt vfpd32 lpae evtstrm 
+processor	: 3
+model name	: ARMv7 Processor rev 5 (v7l)
+Features	: half thumb fastmult vfp edsp neon vfpv3 tls vfpv4 idiva idivt vfpd32 lpae evtstrm 
+Hardware	: Allwinner sun8i Family
+Revision	: 0000
+
+===== DEVICE TREE (hardware) =====
+base: /sys/firmware/devicetree/base
+model: GA36-MB A33
+compatible: ga36mb,ga36mb-a33-handheld allwinner,sun8i-a33
+--- propriedades em nos usb/otg/axp/pmic/vbus ---
+/sys/firmware/devicetree/base/soc/usb@1c1a400/compatible = allwinner,sun8i-a23-ohci generic-ohci
+/sys/firmware/devicetree/base/soc/usb@1c1a400/clocks =  $  N
+/sys/firmware/devicetree/base/soc/usb@1c1a400/resets =  
+/sys/firmware/devicetree/base/soc/usb@1c1a400/phy-names = usb
+/sys/firmware/devicetree/base/soc/usb@1c1a400/status = okay
+/sys/firmware/devicetree/base/soc/usb@1c1a400/interrupts = I 
+/sys/firmware/devicetree/base/soc/usb@1c1a400/phys =  
+/sys/firmware/devicetree/base/soc/usb@1c1a400/reg = Á¤ 
+/sys/firmware/devicetree/base/soc/usb@1c1a400/name = usb
+/sys/firmware/devicetree/base/soc/usb@1c1a000/compatible = allwinner,sun8i-a23-ehci generic-ehci
+/sys/firmware/devicetree/base/soc/usb@1c1a000/clocks =  #
+/sys/firmware/devicetree/base/soc/usb@1c1a000/resets =  
+/sys/firmware/devicetree/base/soc/usb@1c1a000/phy-names = usb
+/sys/firmware/devicetree/base/soc/usb@1c1a000/status = okay
+/sys/firmware/devicetree/base/soc/usb@1c1a000/interrupts = H 
+/sys/firmware/devicetree/base/soc/usb@1c1a000/phys =  
+/sys/firmware/devicetree/base/soc/usb@1c1a000/reg = Á  
+/sys/firmware/devicetree/base/soc/usb@1c1a000/name = usb
+/sys/firmware/devicetree/base/soc/phy@1c19400/usb0_id_det-gpios =  
+/sys/firmware/devicetree/base/soc/phy@1c19400/usb0_vbus_power-supply = 
+/sys/firmware/devicetree/base/soc/rsb@1f03400/pmic@3a3/compatible = x-powers,axp223
+/sys/firmware/devicetree/base/soc/rsb@1f03400/pmic@3a3/gpio/compatible = x-powers,axp221-gpio
+/sys/firmware/devicetree/base/soc/rsb@1f03400/pmic@3a3/gpio/gpio-controller = 
+/sys/firmware/devicetree/base/soc/rsb@1f03400/pmic@3a3/gpio/#gpio-cells = 
+/sys/firmware/devicetree/base/soc/rsb@1f03400/pmic@3a3/gpio/name = gpio
+/sys/firmware/devicetree/base/soc/rsb@1f03400/pmic@3a3/adc/compatible = x-powers,axp221-adc
+/sys/firmware/devicetree/base/soc/rsb@1f03400/pmic@3a3/adc/#io-channel-cells = 
+/sys/firmware/devicetree/base/soc/rsb@1f03400/pmic@3a3/adc/name = adc
+/sys/firmware/devicetree/base/soc/rsb@1f03400/pmic@3a3/#interrupt-cells = 
+/sys/firmware/devicetree/base/soc/rsb@1f03400/pmic@3a3/interrupt-parent = 
+/sys/firmware/devicetree/base/soc/rsb@1f03400/pmic@3a3/interrupts = 
+/sys/firmware/devicetree/base/soc/rsb@1f03400/pmic@3a3/x-powers,system-power-controller = 
+/sys/firmware/devicetree/base/soc/rsb@1f03400/pmic@3a3/battery-power/compatible = x-powers,axp221-battery-power-supply
+/sys/firmware/devicetree/base/soc/rsb@1f03400/pmic@3a3/battery-power/monitored-battery = +
+/sys/firmware/devicetree/base/soc/rsb@1f03400/pmic@3a3/battery-power/status = okay
+/sys/firmware/devicetree/base/soc/rsb@1f03400/pmic@3a3/battery-power/name = battery-power
+/sys/firmware/devicetree/base/soc/rsb@1f03400/pmic@3a3/ac-power/compatible = x-powers,axp221-ac-power-supply
+/sys/firmware/devicetree/base/soc/rsb@1f03400/pmic@3a3/ac-power/status = disabled
+/sys/firmware/devicetree/base/soc/rsb@1f03400/pmic@3a3/ac-power/name = ac-power
+/sys/firmware/devicetree/base/soc/rsb@1f03400/pmic@3a3/regulators/x-powers,dcdc-freq = ¸
+/sys/firmware/devicetree/base/soc/rsb@1f03400/pmic@3a3/regulators/name = regulators
+/sys/firmware/devicetree/base/soc/rsb@1f03400/pmic@3a3/reg = £
+/sys/firmware/devicetree/base/soc/rsb@1f03400/pmic@3a3/usb-power/compatible = x-powers,axp223-usb-power-supply
+/sys/firmware/devicetree/base/soc/rsb@1f03400/pmic@3a3/usb-power/status = okay
+/sys/firmware/devicetree/base/soc/rsb@1f03400/pmic@3a3/usb-power/phandle = 
+/sys/firmware/devicetree/base/soc/rsb@1f03400/pmic@3a3/usb-power/name = usb-power
+/sys/firmware/devicetree/base/soc/rsb@1f03400/pmic@3a3/name = pmic
+/sys/firmware/devicetree/base/soc/rsb@1f03400/pmic@3a3/interrupt-controller = 
+/sys/firmware/devicetree/base/soc/pinctrl@1c20800/usb0-id-det-pin/pins = PH8
+/sys/firmware/devicetree/base/soc/pinctrl@1c20800/usb0-id-det-pin/phandle = 
+/sys/firmware/devicetree/base/soc/pinctrl@1c20800/usb0-id-det-pin/function = gpio_in
+/sys/firmware/devicetree/base/soc/pinctrl@1c20800/usb0-id-det-pin/bias-pull-up = 
+/sys/firmware/devicetree/base/soc/pinctrl@1c20800/usb0-id-det-pin/name = usb0-id-det-pin
+/sys/firmware/devicetree/base/soc/usb@1c19000/compatible = allwinner,sun8i-a33-musb
+/sys/firmware/devicetree/base/soc/usb@1c19000/clocks =  "
+/sys/firmware/devicetree/base/soc/usb@1c19000/resets =  
+/sys/firmware/devicetree/base/soc/usb@1c19000/extcon = 
+/sys/firmware/devicetree/base/soc/usb@1c19000/phy-names = usb
+/sys/firmware/devicetree/base/soc/usb@1c19000/status = okay
+/sys/firmware/devicetree/base/soc/usb@1c19000/interrupts = G 
+/sys/firmware/devicetree/base/soc/usb@1c19000/phys = 
+/sys/firmware/devicetree/base/soc/usb@1c19000/reg = Á 
+/sys/firmware/devicetree/base/soc/usb@1c19000/dr_mode = otg
+/sys/firmware/devicetree/base/soc/usb@1c19000/interrupt-names = mc
+/sys/firmware/devicetree/base/soc/usb@1c19000/name = usb
+
+===== REGULADORES =====
+regulator: name=regulator-dummy state= type=voltage microvolts=
+regulator: name=dummy-lradc-vref state= type=voltage microvolts=3000000
+regulator: name=vcc-aldo2 state=enabled type=voltage microvolts=2500000
+regulator: name=vcc-aldo3 state=enabled type=voltage microvolts=3000000
+regulator: name=eldo1 state=disabled type=voltage microvolts=700000
+regulator: name=eldo2 state=disabled type=voltage microvolts=700000
+regulator: name=eldo3 state=disabled type=voltage microvolts=700000
+regulator: name=dldo1 state=disabled type=voltage microvolts=700000
+regulator: name=dldo2 state=disabled type=voltage microvolts=700000
+regulator: name=vcc-dldo3 state=enabled type=voltage microvolts=3000000
+regulator: name=dldo4 state=disabled type=voltage microvolts=700000
+regulator: name=rtc_ldo state= type=voltage microvolts=3000000
+regulator: name=vcc-io state=enabled type=voltage microvolts=3300000
+regulator: name=ldo_io0 state=disabled type=voltage microvolts=3800000
+regulator: name=ldo_io1 state=disabled type=voltage microvolts=3800000
+regulator: name=vdd-sys state=enabled type=voltage microvolts=1100000
+regulator: name=vdd-cpu state=enabled type=voltage microvolts=1320000
+regulator: name=dcdc4 state=disabled type=voltage microvolts=1100000
+regulator: name=vcc-dram state=enabled type=voltage microvolts=1500000
+regulator: name=vcc-lcd state=enabled type=voltage microvolts=
+regulator: name=vdd-cpus-dc5ldo state=enabled type=voltage microvolts=1100000
+regulator: name=vcc-aldo1 state=enabled type=voltage microvolts=3000000
+
+===== POWER SUPPLY =====
+supply: name=axp20x-battery type=Battery online=1 present=1 status=Charging
+  DEVTYPE=power_supply
+  OF_NAME=battery-power
+  OF_FULLNAME=/soc/rsb@1f03400/pmic@3a3/battery-power
+  OF_COMPATIBLE_0=x-powers,axp221-battery-power-supply
+  OF_COMPATIBLE_N=1
+  POWER_SUPPLY_NAME=axp20x-battery
+  POWER_SUPPLY_TYPE=Battery
+  POWER_SUPPLY_STATUS=Charging
+  POWER_SUPPLY_HEALTH=Good
+  POWER_SUPPLY_PRESENT=1
+  POWER_SUPPLY_ONLINE=1
+  POWER_SUPPLY_VOLTAGE_MAX=4200000
+  POWER_SUPPLY_VOLTAGE_MIN=3300000
+  POWER_SUPPLY_VOLTAGE_MAX_DESIGN=4200000
+  POWER_SUPPLY_VOLTAGE_MIN_DESIGN=3300000
+  POWER_SUPPLY_VOLTAGE_NOW=4084300
+  POWER_SUPPLY_CURRENT_NOW=2000
+  POWER_SUPPLY_CHARGE_FULL_DESIGN=3000000
+  POWER_SUPPLY_CONSTANT_CHARGE_CURRENT=300000
+  POWER_SUPPLY_CONSTANT_CHARGE_CURRENT_MAX=300000
+  POWER_SUPPLY_CAPACITY=98
+  POWER_SUPPLY_TYPE=Battery
+supply: name=axp20x-usb type=USB online=1 present=1 status=
+  DEVTYPE=power_supply
+  OF_NAME=usb-power
+  OF_FULLNAME=/soc/rsb@1f03400/pmic@3a3/usb-power
+  OF_COMPATIBLE_0=x-powers,axp223-usb-power-supply
+  OF_COMPATIBLE_N=1
+  POWER_SUPPLY_NAME=axp20x-usb
+  POWER_SUPPLY_TYPE=USB
+  POWER_SUPPLY_HEALTH=Good
+  POWER_SUPPLY_PRESENT=1
+  POWER_SUPPLY_ONLINE=1
+  POWER_SUPPLY_VOLTAGE_MIN=4000000
+  POWER_SUPPLY_INPUT_CURRENT_LIMIT=-1
+  POWER_SUPPLY_TYPE=USB
+
+===== UDC (USB Device Controller) =====
+udc(s): musb-hdrc.2.auto
+musb-hdrc.2.auto/state: configured
+musb-hdrc.2.auto/function: g1
+musb-hdrc.2.auto/current_speed: high-speed
+musb-hdrc.2.auto/maximum_speed: high-speed
+musb-hdrc.2.auto/soft_connect: 
+  USB_UDC_NAME=musb-hdrc
+  USB_UDC_DRIVER=g1
+driver do UDC: musb-hdrc
+
+===== MODULOS USB =====
+modulos carregados: musb_hdrc sunxi_sram phy_sun4i_usb axp20x_usb_power libcomposite
+driver musb-hdrc em /sys/bus/platform/drivers: 1
+
+===== GADGET CONFIGFS (g1) =====
+gadget: /sys/kernel/config/usb_gadget/g1
+UDC vinculado: musb-hdrc.2.auto
+idVendor: 0x1d6b
+idProduct: 0x0104
+bcdDevice: 0x0100
+bcdUSB: 0x0200
+bDeviceClass: 0xef
+bDeviceSubClass: 0x02
+bDeviceProtocol: 0x01
+strings/0x409: manufacturer=goodluckOS product=GA36MB
+config c.1: configuration=Serial + Network
+  MaxPower = 250
+  acm.usb0 -> ../../../../usb_gadget/g1/functions/acm.usb0
+  bmAttributes = 0x80
+  ncm.usb0 -> ../../../../usb_gadget/g1/functions/ncm.usb0
+os_desc/use: 1
+configs/c.1/os_desc: ../../../usb_gadget/g1/configs/c.1
+funcoes: acm.usb0 ncm.usb0 
+mount configfs: none /sys/kernel/config configfs rw,relatime 0 0
+
+===== MTP / FUNCTIONFS / PROCESSOS =====
+ffs-mtp montado: 0; endpoints visiveis: 1; endpoints: ep0=0 ep1=0 ep2=0 ep3=0
+processos: umtprd=0 udhcpd=1 udhcpc=1 dropbear=1
+pidfiles: umtprd=ausente udhcpd=vivo udhcpc=vivo
+--- ps (processos USB relevantes) ---
+  207 root     /usr/sbin/dropbear -R
+ 2633 root     /usr/sbin/udhcpd -f
+ 2636 root     /sbin/udhcpc -f -i usb0 -R -s /usr/share/udhcpc/usb0.script -t 3 -T 3 -A 60 -x hostname:goodluckOS
+ 4109 player   grep -E umtprd|udhcpd|udhcpc|dropbear|usb-gadget
+
+===== REDE USB (usb0) =====
+interfaces: lo usb0
+usb0 presente: 1 operstate=up carrier=1 admin_up=1 speed=- mac=02:12:00:00:3c:ed
+usb0 IPv4: 192.168.36.1/24 
+--- ip -o link ---
+1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 qdisc noqueue qlen 1000\    link/loopback 00:00:00:00:00:00 brd 00:00:00:00:00:00
+3: usb0: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc pfifo_fast qlen 1000\    link/ether 02:12:00:00:3c:ed brd ff:ff:ff:ff:ff:ff
+--- ip -4 addr ---
+1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 qdisc noqueue qlen 1000
+    inet 127.0.0.1/8 scope host lo
+       valid_lft forever preferred_lft forever
+3: usb0: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc pfifo_fast qlen 1000
+    inet 192.168.36.1/24 scope global usb0
+       valid_lft forever preferred_lft forever
+--- ip route ---
+192.168.36.0/24 dev usb0 scope link  src 192.168.36.1 
+--- /proc/net/dev ---
+Inter-|   Receive                                                |  Transmit
+ face |bytes    packets errs drop fifo frame compressed multicast|bytes    packets errs drop fifo colls carrier compressed
+    lo:    1000      12    0    0    0     0          0         0     1000      12    0    0    0     0       0          0
+  usb0:    9560      88    0   38    0     0          0         0     1676       5    0    1    0     0       0          0
+--- /proc/net/route ---
+Iface	Destination	Gateway 	Flags	RefCnt	Use	Metric	Mask		MTU	Window	IRTT                                                       
+usb0	0024A8C0	00000000	0001	0	0	0	00FFFFFF	0	0	0                                                                               
+--- netstat -lnt ---
+Active Internet connections (only servers)
+Proto Recv-Q Send-Q Local Address           Foreign Address         State       
+tcp        0      0 0.0.0.0:22              0.0.0.0:*               LISTEN      
+
+===== SERVIDORES DA REDE USB =====
+dropbear rodando: 1; escutando na porta 22: 1; ip_forward=0
+--- /etc/udhcpd.conf ---
+# USB network mode (usb-mode.sh network): the PC on the other end of the cable gets
+# 192.168.36.2. No router or DNS, so the PC keeps its own default route.
+interface usb0
+start 192.168.36.2
+end 192.168.36.2
+max_leases 1
+# Leases are not kept: there is one address, for whatever is on the cable
+lease_file /dev/null
+opt subnet 255.255.255.0
+opt lease 86400
+--- /usr/share/udhcpc/usb0.script ---
+#!/bin/sh
+# udhcpc on usb0 (S30usb-gadget): the address a PC or phone that shares its internet hands out, with its route
+# and DNS. Unlike the default script, it leaves the console's own 192.168.36.1 on usb0.
+LEASE=/run/udhcpc.usb0.lease
+RESOLV=/etc/resolv.conf
+
+# resolv.conf may be a symlink to /tmp, so it is rewritten, not replaced
+drop_dns() {
+    t=$(mktemp)
+    grep -vE "# $interface\$" $RESOLV > "$t" 2>/dev/null
+    cat "$t" > $RESOLV
+    rm -f "$t"
+}
+
+drop_lease() {
+    [ -f $LEASE ] && ip addr del "$(cat $LEASE)" dev "$interface" 2>/dev/null
+    rm -f $LEASE
+    while ip route del default dev "$interface" 2>/dev/null; do :; done
+}
+
+case "$1" in
+    deconfig)
+        ip link set "$interface" up
+        drop_lease
+        drop_dns
+        ;;
+    renew|bound)
+        new="$ip/${mask:-${subnet:-24}}"
+        if [ "$(cat $LEASE 2>/dev/null)" != "$new" ]; then
+            drop_lease
+            ip addr add "$new" dev "$interface" && echo "$new" > $LEASE
+        fi
+        while ip route del default dev "$interface" 2>/dev/null; do :; done
+        for r in $router; do ip route add default via "$r" dev "$interface" && break; done
+        drop_dns
+        for d in $dns; do echo "nameserver $d # $interface" >> $RESOLV; done
+        ;;
+esac
+exit 0
+--- /etc/init.d/S50dropbear ---
+#!/bin/sh
+#
+# Starts dropbear sshd.
+#
+
+# Allow a few customizations from a config file
+test -r /etc/default/dropbear && . /etc/default/dropbear
+
+start() {
+	DROPBEAR_ARGS="$DROPBEAR_ARGS -R"
+
+	# If /etc/dropbear is a symlink to /var/run/dropbear, and
+	#   - the filesystem is RO (i.e. we can not rm the symlink),
+	#     create the directory pointed to by the symlink.
+	#   - the filesystem is RW (i.e. we can rm the symlink),
+	#     replace the symlink with an actual directory
+	if [ -L /etc/dropbear \
+	     -a "$(readlink /etc/dropbear)" = "/var/run/dropbear" ]
+	then
+		if rm -f /etc/dropbear >/dev/null 2>&1; then
+			mkdir -p /etc/dropbear
+		else
+			echo "No persistent location to store SSH host keys. New keys will be"
+			echo "generated at each boot. Are you sure this is what you want to do?"
+			mkdir -p "$(readlink /etc/dropbear)"
+		fi
+	fi
+
+	printf "Starting dropbear sshd: "
+	umask 077
+
+	start-stop-daemon -S -q -p /var/run/dropbear.pid \
+		--exec /usr/sbin/dropbear -- $DROPBEAR_ARGS
+	[ $? = 0 ] && echo "OK" || echo "FAIL"
+}
+stop() {
+	printf "Stopping dropbear sshd: "
+	start-stop-daemon -K -q -p /var/run/dropbear.pid
+	[ $? = 0 ] && echo "OK" || echo "FAIL"
+}
+restart() {
+	stop
+	start
+}
+
+case "$1" in
+  start)
+  	start
+	;;
+  stop)
+  	stop
+	;;
+  restart|reload)
+  	restart
+	;;
+  *)
+	echo "Usage: $0 {start|stop|restart}"
+	exit 1
+esac
+
+script usb0.script: presente
+init S50dropbear: presente
+
+===== SCRIPTS E CONFIGURACAO DO GOODLUCKOS =====
+usb-mode.sh: 1 (arquivo: /usr/local/bin/usb-mode.sh)
+S30usb-gadget: presente; suporta MTP: 1; suporta rede NCM: 1
+modo salvo em /etc/player-flags/usb-mode: network
+umtprd.conf: 1; doas permite usb-mode.sh: 1
+permite executar usb-mode.sh via doas? 1
+  doas.conf:8:permit nopass player as root cmd usb-mode.sh
+  doas.conf:9:permit nopass player as root cmd /usr/local/bin/usb-mode.sh
+
+===== LOG /tmp/usb-gadget.log =====
+arquivo: /tmp/usb-gadget.log
+state after 15s: not attached
+state after 15s: configured
+
+===== LOG /tmp/umtprd.log =====
+arquivo: /tmp/umtprd.log
+[uMTPrd - 08:15:36 - Info] uMTP Responder
+[uMTPrd - 08:15:36 - Info] Version: v1.8.1 compiled Dec 29 2026@17:26:02
+[uMTPrd - 08:15:36 - Info] (c) 2018 - 2025 Viveris Technologies
+[uMTPrd - 08:15:36 - Info] Add storage HOME - Root Path: /home/player - UID: -1 - GID: -1 - Flags: 0x00000000
+[uMTPrd - 08:15:36 - Info] Add storage External card - Root Path: /media/external - UID: -1 - GID: -1 - Flags: 0x00000002
+[uMTPrd - 08:15:36 - Info] USB Device path : /dev/ffs-mtp/ep0
+[uMTPrd - 08:15:36 - Info] USB In End point path : /dev/ffs-mtp/ep1
+[uMTPrd - 08:15:36 - Info] USB Out End point path : /dev/ffs-mtp/ep2
+[uMTPrd - 08:15:36 - Info] USB Event End point path : /dev/ffs-mtp/ep3
+[uMTPrd - 08:15:36 - Info] USB Max packet size : 0x200 bytes
+[uMTPrd - 08:15:36 - Info] USB Max write buffer size : 0x2000 bytes
+[uMTPrd - 08:15:36 - Info] USB Max read buffer size : 0x2000 bytes
+[uMTPrd - 08:15:36 - Info] Read file buffer size : 0x100000 bytes
+[uMTPrd - 08:15:36 - Info] Manufacturer string : goodluckOS
+[uMTPrd - 08:15:36 - Info] Product string : GA36MB
+[uMTPrd - 08:15:36 - Info] Serial string : 0123456789
+[uMTPrd - 08:15:36 - Info] Firmware Version string : goodluckOS
+[uMTPrd - 08:15:36 - Info] MTP Exstensions string : microsoft.com: 1.0; android.com: 1.0;
+[uMTPrd - 08:15:36 - Info] Interface string : MTP
+[uMTPrd - 08:15:36 - Info] USB Vendor ID : 0x1D6B
+[uMTPrd - 08:15:36 - Info] USB Product ID : 0x0100
+[uMTPrd - 08:15:36 - Info] USB class ID : 0x06
+[uMTPrd - 08:15:36 - Info] USB subclass ID : 0x01
+[uMTPrd - 08:15:36 - Info] USB Protocol ID : 0x01
+[uMTPrd - 08:15:36 - Info] USB Device version : 0x3008
+[uMTPrd - 08:15:36 - Info] USB FunctionFS Mode
+[uMTPrd - 08:15:36 - Info] Wait for connection : 0
+[uMTPrd - 08:15:36 - Info] Loop on disconnect : 1
+[uMTPrd - 08:15:36 - Info] Show hidden files : 1
+[uMTPrd - 08:15:36 - Info] File creation umask : System default umask
+[uMTPrd - 08:15:36 - Info] Default UID : 0
+[uMTPrd - 08:15:36 - Info] Default GID : 0
+[uMTPrd - 08:15:36 - Info] inotify : yes
+[uMTPrd - 08:15:36 - Info] Sync when close : no
+[uMTPrd - 08:15:55 - Error] incoming_packet : Read Error (-1)!
+
+===== LOG /var/log/messages (linhas USB relevantes) =====
+May  5 08:09:47 goodluckOS kern.info kernel: [    0.052061] usbcore: registered new interface driver usbfs
+May  5 08:09:47 goodluckOS kern.info kernel: [    0.052155] usbcore: registered new interface driver hub
+May  5 08:09:47 goodluckOS kern.info kernel: [    0.052223] usbcore: registered new device driver usb
+May  5 08:09:47 goodluckOS kern.info kernel: [    0.209879] usbcore: registered new interface driver usbhid
+May  5 08:09:47 goodluckOS kern.info kernel: [    0.209922] usbhid: USB HID core driver
+May  5 08:09:47 goodluckOS kern.info kernel: [    0.266122] axp20x-rsb sunxi-rsb-3a3: AXP20x variant AXP223 found
+May  5 08:09:47 goodluckOS kern.info kernel: [    0.270237] input: axp20x-pek as /devices/platform/soc/1f03400.rsb/sunxi-rsb-3a3/axp221-pek/input/input1
+May  5 08:09:47 goodluckOS kern.warn kernel: [    0.271488] axp20x-adc axp22x-adc: DMA mask not set
+May  5 08:09:47 goodluckOS kern.warn kernel: [    0.272710] axp20x-battery-power-supply axp20x-battery-power-supply: DMA mask not set
+May  5 08:09:47 goodluckOS kern.err kernel: [    0.273510] axp20x-battery-power-supply axp20x-battery-power-supply: couldn't set ccc from DT: fallback to min value
+May  5 08:09:47 goodluckOS kern.warn kernel: [    0.274865] axp20x-usb-power-supply axp20x-usb-power-supply: DMA mask not set
+May  5 08:09:47 goodluckOS kern.info kernel: [    0.276665] axp20x-rsb sunxi-rsb-3a3: AXP20X driver loaded
+May  5 08:09:47 goodluckOS kern.warn kernel: [    2.791756] usb_phy_generic usb_phy_generic.1.auto: dummy supplies not allowed for exclusive requests (id=vbus)
+May  5 08:09:47 goodluckOS kern.info kernel: [    2.806306] musb-hdrc musb-hdrc.2.auto: MUSB HDRC host driver
+May  5 08:09:47 goodluckOS kern.info kernel: [    2.813704] musb-hdrc musb-hdrc.2.auto: new USB bus registered, assigned bus number 1
+May  5 08:09:47 goodluckOS kern.info kernel: [    2.824802] usb usb1: New USB device found, idVendor=1d6b, idProduct=0002, bcdDevice= 7.02
+May  5 08:09:47 goodluckOS kern.info kernel: [    2.836576] usb usb1: New USB device strings: Mfr=3, Product=2, SerialNumber=1
+May  5 08:09:47 goodluckOS kern.info kernel: [    2.852031] usb usb1: Product: MUSB HDRC host driver
+May  5 08:09:47 goodluckOS kern.info kernel: [    2.858740] usb usb1: Manufacturer: Linux 7.2.9-dirty musb-hcd
+May  5 08:09:47 goodluckOS kern.info kernel: [    2.866237] usb usb1: SerialNumber: musb-hdrc.2.auto
+May  5 08:09:47 goodluckOS kern.info kernel: [    2.873527] hub 1-0:1.0: USB hub found
+May  5 08:09:47 goodluckOS kern.info kernel: [    2.888422] ehci-platform 1c1a000.usb: EHCI Host Controller
+May  5 08:09:47 goodluckOS kern.info kernel: [    2.888910] ohci-platform 1c1a400.usb: Generic Platform OHCI controller
+May  5 08:09:47 goodluckOS kern.info kernel: [    2.894045] ehci-platform 1c1a000.usb: new USB bus registered, assigned bus number 2
+May  5 08:09:47 goodluckOS kern.info kernel: [    2.900792] ohci-platform 1c1a400.usb: new USB bus registered, assigned bus number 3
+May  5 08:09:47 goodluckOS kern.info kernel: [    2.946987] ohci-platform 1c1a400.usb: irq 176, io mem 0x01c1a400
+May  5 08:09:47 goodluckOS kern.info kernel: [    2.947078] ehci-platform 1c1a000.usb: irq 175, io mem 0x01c1a000
+May  5 08:09:47 goodluckOS kern.info kernel: [    2.985150] ehci-platform 1c1a000.usb: USB 2.0 started, EHCI 1.00
+May  5 08:09:47 goodluckOS kern.info kernel: [    2.992800] usb usb2: New USB device found, idVendor=1d6b, idProduct=0002, bcdDevice= 7.02
+May  5 08:09:47 goodluckOS kern.info kernel: [    3.004156] usb usb2: New USB device strings: Mfr=3, Product=2, SerialNumber=1
+May  5 08:09:47 goodluckOS kern.info kernel: [    3.014294] usb usb2: Product: EHCI Host Controller
+May  5 08:09:47 goodluckOS kern.info kernel: [    3.020632] usb usb2: Manufacturer: Linux 7.2.9-dirty ehci_hcd
+May  5 08:09:47 goodluckOS kern.info kernel: [    3.027948] usb usb2: SerialNumber: 1c1a000.usb
+May  5 08:09:47 goodluckOS kern.info kernel: [    3.034612] hub 2-0:1.0: USB hub found
+May  5 08:09:47 goodluckOS kern.info kernel: [    3.045651] usb usb3: New USB device found, idVendor=1d6b, idProduct=0001, bcdDevice= 7.02
+May  5 08:09:47 goodluckOS kern.info kernel: [    3.056841] usb usb3: New USB device strings: Mfr=3, Product=2, SerialNumber=1
+May  5 08:09:47 goodluckOS kern.info kernel: [    3.066859] usb usb3: Product: Generic Platform OHCI controller
+May  5 08:09:47 goodluckOS kern.info kernel: [    3.074200] usb usb3: Manufacturer: Linux 7.2.9-dirty ohci_hcd
+May  5 08:09:47 goodluckOS kern.info kernel: [    3.081482] usb usb3: SerialNumber: 1c1a400.usb
+May  5 08:09:47 goodluckOS kern.info kernel: [    3.088082] hub 3-0:1.0: USB hub found
+May  5 08:09:49 goodluckOS authpriv.info dropbear[207]: Running in background
+May  5 08:12:13 goodluckOS authpriv.info doas: player ran command /usr/local/bin/usb-mode.sh network as root from /home/player
+May  5 08:12:14 goodluckOS kern.info kernel: [  150.623634] ffs_data_put(): freeing
+May  5 08:12:15 goodluckOS kern.info kernel: [  150.750873] configfs-gadget.g1 gadget.0: HOST MAC 06:12:00:00:3c:ed
+May  5 08:12:15 goodluckOS kern.info kernel: [  150.757365] configfs-gadget.g1 gadget.0: MAC 02:12:00:00:3c:ed
+May  5 08:12:24 goodluckOS authpriv.info dropbear[433]: Child connection from 192.168.36.2:60604
+May  5 08:12:24 goodluckOS authpriv.info dropbear[433]: Generated hostkey /etc/dropbear/dropbear_ed25519_host_key, fingerprint is SHA256:ktTc5QXdKXLH3Z2g53uH5s9kDIHufD8F+Pk8RYP0En0
+May  5 08:12:40 goodluckOS authpriv.warn dropbear[433]: Bad password attempt for 'root' from 192.168.36.2:60604
+May  5 08:12:42 goodluckOS authpriv.info dropbear[433]: Exit before auth from <192.168.36.2:60604>: (user 'root', 1 fails): Error reading: Connection reset by peer
+May  5 08:13:29 goodluckOS authpriv.info dropbear[441]: Child connection from 192.168.36.2:53233
+May  5 08:13:32 goodluckOS authpriv.notice dropbear[441]: Password auth succeeded for 'root' from 192.168.36.2:53233
+May  5 08:13:40 goodluckOS authpriv.info dropbear[441]: Exit (root) from <192.168.36.2:53233>: Disconnect received
+May  5 08:15:34 goodluckOS authpriv.info doas: player ran command /usr/local/bin/usb-mode.sh mtp as root from /home/player
+May  5 08:15:44 goodluckOS authpriv.info doas: player ran command appctl launch-application cd '/home/player/apps/glos-otg-debug' && sh run.sh 1 as root from /home/player
+May  5 08:15:44 goodluckOS user.warn kernel: [  360.598155] appd: launching app: cd '/home/player/apps/glos-otg-debug' && sh run.sh
+May  5 08:15:55 goodluckOS authpriv.info doas: player ran command /usr/local/bin/usb-mode.sh network as root from /home/player/apps/glos-otg-debug
+May  5 08:15:56 goodluckOS kern.info kernel: [  371.854096] ffs_data_put(): freeing
+May  5 08:15:56 goodluckOS kern.info kernel: [  371.980563] configfs-gadget.g1 gadget.0: HOST MAC 06:12:00:00:3c:ed
+May  5 08:15:56 goodluckOS kern.info kernel: [  371.988104] configfs-gadget.g1 gadget.0: MAC 02:12:00:00:3c:ed
+
+===== DMESG (linhas USB relevantes) =====
+  [    0.000000] Booting Linux on physical CPU 0x0
+  [    0.000000] arch_timer: cp15 timer running at 24.00MHz (sec-phys).
+  [    0.052061] usbcore: registered new interface driver usbfs
+  [    0.052155] usbcore: registered new interface driver hub
+  [    0.052223] usbcore: registered new device driver usb
+  [    0.207692] sunxi-wdt 1c20ca0.watchdog: Watchdog enabled (timeout=16 sec, nowayout=0)
+  [    0.209879] usbcore: registered new interface driver usbhid
+  [    0.209922] usbhid: USB HID core driver
+  [    0.254414] sun8i-a23-r-pinctrl 1f02c00.pinctrl: initialized sunXi PIO driver
+  [    0.265490] sunxi-rsb 1f03400.rsb: RSB running at 3000000 Hz
+  [    0.266122] axp20x-rsb sunxi-rsb-3a3: AXP20x variant AXP223 found
+  [    0.270237] input: axp20x-pek as /devices/platform/soc/1f03400.rsb/sunxi-rsb-3a3/axp221-pek/input/input1
+  [    0.271488] axp20x-adc axp22x-adc: DMA mask not set
+  [    0.272710] axp20x-battery-power-supply axp20x-battery-power-supply: DMA mask not set
+  [    0.273510] axp20x-battery-power-supply axp20x-battery-power-supply: couldn't set ccc from DT: fallback to min value
+  [    0.274865] axp20x-usb-power-supply axp20x-usb-power-supply: DMA mask not set
+  [    0.276665] axp20x-rsb sunxi-rsb-3a3: AXP20X driver loaded
+  [    0.282826] sun8i-a33-pinctrl 1c20800.pinctrl: initialized sunXi PIO driver
+  [    1.997804] sunxi-mmc 1c10000.mmc: initialized, max. request size: 16384 KB
+  [    1.997804] sunxi-mmc 1c0f000.mmc: initialized, max. request size: 16384 KB
+  [    2.791756] usb_phy_generic usb_phy_generic.1.auto: dummy supplies not allowed for exclusive requests (id=vbus)
+  [    2.806306] musb-hdrc musb-hdrc.2.auto: MUSB HDRC host driver
+  [    2.813704] musb-hdrc musb-hdrc.2.auto: new USB bus registered, assigned bus number 1
+  [    2.824802] usb usb1: New USB device found, idVendor=1d6b, idProduct=0002, bcdDevice= 7.02
+  [    2.836576] usb usb1: New USB device strings: Mfr=3, Product=2, SerialNumber=1
+  [    2.852031] usb usb1: Product: MUSB HDRC host driver
+  [    2.858740] usb usb1: Manufacturer: Linux 7.2.9-dirty musb-hcd
+  [    2.866237] usb usb1: SerialNumber: musb-hdrc.2.auto
+  [    2.873527] hub 1-0:1.0: USB hub found
+  [    2.888422] ehci-platform 1c1a000.usb: EHCI Host Controller
+  [    2.888910] ohci-platform 1c1a400.usb: Generic Platform OHCI controller
+  [    2.894045] ehci-platform 1c1a000.usb: new USB bus registered, assigned bus number 2
+  [    2.900792] ohci-platform 1c1a400.usb: new USB bus registered, assigned bus number 3
+  [    2.946987] ohci-platform 1c1a400.usb: irq 176, io mem 0x01c1a400
+  [    2.947078] ehci-platform 1c1a000.usb: irq 175, io mem 0x01c1a000
+  [    2.985150] ehci-platform 1c1a000.usb: USB 2.0 started, EHCI 1.00
+  [    2.992800] usb usb2: New USB device found, idVendor=1d6b, idProduct=0002, bcdDevice= 7.02
+  [    3.004156] usb usb2: New USB device strings: Mfr=3, Product=2, SerialNumber=1
+  [    3.014294] usb usb2: Product: EHCI Host Controller
+  [    3.020632] usb usb2: Manufacturer: Linux 7.2.9-dirty ehci_hcd
+  [    3.027948] usb usb2: SerialNumber: 1c1a000.usb
+  [    3.034612] hub 2-0:1.0: USB hub found
+  [    3.045651] usb usb3: New USB device found, idVendor=1d6b, idProduct=0001, bcdDevice= 7.02
+  [    3.056841] usb usb3: New USB device strings: Mfr=3, Product=2, SerialNumber=1
+  [    3.066859] usb usb3: Product: Generic Platform OHCI controller
+  [    3.074200] usb usb3: Manufacturer: Linux 7.2.9-dirty ohci_hcd
+  [    3.081482] usb usb3: SerialNumber: 1c1a400.usb
+  [    3.088082] hub 3-0:1.0: USB hub found
+  [  150.623634] ffs_data_put(): freeing
+  [  150.750873] configfs-gadget.g1 gadget.0: HOST MAC 06:12:00:00:3c:ed
+  [  150.757365] configfs-gadget.g1 gadget.0: MAC 02:12:00:00:3c:ed
+  [  360.598155] appd: launching app: cd '/home/player/apps/glos-otg-debug' && sh run.sh
+  [  371.854096] ffs_data_put(): freeing
+  [  371.980563] configfs-gadget.g1 gadget.0: HOST MAC 06:12:00:00:3c:ed
+  [  371.988104] configfs-gadget.g1 gadget.0: MAC 02:12:00:00:3c:ed
+
+===== FIM DO SNAPSHOT =====
+rotulo: 10-network
+
+
+########################################################################
+SNAPSHOT 20-restaurado (modo alvo: mtp)
+########################################################################
+
+===== CABECALHO =====
+snapshot: 20-restaurado
+app: glos-otg-debug 1.0.2
+data_utc: 1970-05-05T08:16:25Z
+data_local: 1970-05-05 08:16:25 +0000
+uid: 1000  usuario: player
+uname: Linux goodluckOS 7.2.9-dirty #2 SMP PREEMPT Thu Dec 31 13:24:02 UTC 2026 armv7l GNU/Linux
+
+===== CMDLINE DO KERNEL =====
+root=/dev/mmcblk0p1 rootfstype=ext4 rootwait rw init=/sbin/init coherent_pool=4m loglevel=8 
+
+===== SISTEMA (os-release) =====
+NAME="goodluckOS"
+ID=goodluckos
+VERSION="0.0.1"
+PRETTY_NAME="goodluckOS 0.0.1"
+
+===== CPU (resumo) =====
+processor	: 0
+model name	: ARMv7 Processor rev 5 (v7l)
+Features	: half thumb fastmult vfp edsp neon vfpv3 tls vfpv4 idiva idivt vfpd32 lpae evtstrm 
+processor	: 1
+model name	: ARMv7 Processor rev 5 (v7l)
+Features	: half thumb fastmult vfp edsp neon vfpv3 tls vfpv4 idiva idivt vfpd32 lpae evtstrm 
+processor	: 2
+model name	: ARMv7 Processor rev 5 (v7l)
+Features	: half thumb fastmult vfp edsp neon vfpv3 tls vfpv4 idiva idivt vfpd32 lpae evtstrm 
+processor	: 3
+model name	: ARMv7 Processor rev 5 (v7l)
+Features	: half thumb fastmult vfp edsp neon vfpv3 tls vfpv4 idiva idivt vfpd32 lpae evtstrm 
+Hardware	: Allwinner sun8i Family
+Revision	: 0000
+
+===== DEVICE TREE (hardware) =====
+base: /sys/firmware/devicetree/base
+model: GA36-MB A33
+compatible: ga36mb,ga36mb-a33-handheld allwinner,sun8i-a33
+--- propriedades em nos usb/otg/axp/pmic/vbus ---
+/sys/firmware/devicetree/base/soc/usb@1c1a400/compatible = allwinner,sun8i-a23-ohci generic-ohci
+/sys/firmware/devicetree/base/soc/usb@1c1a400/clocks =  $  N
+/sys/firmware/devicetree/base/soc/usb@1c1a400/resets =  
+/sys/firmware/devicetree/base/soc/usb@1c1a400/phy-names = usb
+/sys/firmware/devicetree/base/soc/usb@1c1a400/status = okay
+/sys/firmware/devicetree/base/soc/usb@1c1a400/interrupts = I 
+/sys/firmware/devicetree/base/soc/usb@1c1a400/phys =  
+/sys/firmware/devicetree/base/soc/usb@1c1a400/reg = Á¤ 
+/sys/firmware/devicetree/base/soc/usb@1c1a400/name = usb
+/sys/firmware/devicetree/base/soc/usb@1c1a000/compatible = allwinner,sun8i-a23-ehci generic-ehci
+/sys/firmware/devicetree/base/soc/usb@1c1a000/clocks =  #
+/sys/firmware/devicetree/base/soc/usb@1c1a000/resets =  
+/sys/firmware/devicetree/base/soc/usb@1c1a000/phy-names = usb
+/sys/firmware/devicetree/base/soc/usb@1c1a000/status = okay
+/sys/firmware/devicetree/base/soc/usb@1c1a000/interrupts = H 
+/sys/firmware/devicetree/base/soc/usb@1c1a000/phys =  
+/sys/firmware/devicetree/base/soc/usb@1c1a000/reg = Á  
+/sys/firmware/devicetree/base/soc/usb@1c1a000/name = usb
+/sys/firmware/devicetree/base/soc/phy@1c19400/usb0_id_det-gpios =  
+/sys/firmware/devicetree/base/soc/phy@1c19400/usb0_vbus_power-supply = 
+/sys/firmware/devicetree/base/soc/rsb@1f03400/pmic@3a3/compatible = x-powers,axp223
+/sys/firmware/devicetree/base/soc/rsb@1f03400/pmic@3a3/gpio/compatible = x-powers,axp221-gpio
+/sys/firmware/devicetree/base/soc/rsb@1f03400/pmic@3a3/gpio/gpio-controller = 
+/sys/firmware/devicetree/base/soc/rsb@1f03400/pmic@3a3/gpio/#gpio-cells = 
+/sys/firmware/devicetree/base/soc/rsb@1f03400/pmic@3a3/gpio/name = gpio
+/sys/firmware/devicetree/base/soc/rsb@1f03400/pmic@3a3/adc/compatible = x-powers,axp221-adc
+/sys/firmware/devicetree/base/soc/rsb@1f03400/pmic@3a3/adc/#io-channel-cells = 
+/sys/firmware/devicetree/base/soc/rsb@1f03400/pmic@3a3/adc/name = adc
+/sys/firmware/devicetree/base/soc/rsb@1f03400/pmic@3a3/#interrupt-cells = 
+/sys/firmware/devicetree/base/soc/rsb@1f03400/pmic@3a3/interrupt-parent = 
+/sys/firmware/devicetree/base/soc/rsb@1f03400/pmic@3a3/interrupts = 
+/sys/firmware/devicetree/base/soc/rsb@1f03400/pmic@3a3/x-powers,system-power-controller = 
+/sys/firmware/devicetree/base/soc/rsb@1f03400/pmic@3a3/battery-power/compatible = x-powers,axp221-battery-power-supply
+/sys/firmware/devicetree/base/soc/rsb@1f03400/pmic@3a3/battery-power/monitored-battery = +
+/sys/firmware/devicetree/base/soc/rsb@1f03400/pmic@3a3/battery-power/status = okay
+/sys/firmware/devicetree/base/soc/rsb@1f03400/pmic@3a3/battery-power/name = battery-power
+/sys/firmware/devicetree/base/soc/rsb@1f03400/pmic@3a3/ac-power/compatible = x-powers,axp221-ac-power-supply
+/sys/firmware/devicetree/base/soc/rsb@1f03400/pmic@3a3/ac-power/status = disabled
+/sys/firmware/devicetree/base/soc/rsb@1f03400/pmic@3a3/ac-power/name = ac-power
+/sys/firmware/devicetree/base/soc/rsb@1f03400/pmic@3a3/regulators/x-powers,dcdc-freq = ¸
+/sys/firmware/devicetree/base/soc/rsb@1f03400/pmic@3a3/regulators/name = regulators
+/sys/firmware/devicetree/base/soc/rsb@1f03400/pmic@3a3/reg = £
+/sys/firmware/devicetree/base/soc/rsb@1f03400/pmic@3a3/usb-power/compatible = x-powers,axp223-usb-power-supply
+/sys/firmware/devicetree/base/soc/rsb@1f03400/pmic@3a3/usb-power/status = okay
+/sys/firmware/devicetree/base/soc/rsb@1f03400/pmic@3a3/usb-power/phandle = 
+/sys/firmware/devicetree/base/soc/rsb@1f03400/pmic@3a3/usb-power/name = usb-power
+/sys/firmware/devicetree/base/soc/rsb@1f03400/pmic@3a3/name = pmic
+/sys/firmware/devicetree/base/soc/rsb@1f03400/pmic@3a3/interrupt-controller = 
+/sys/firmware/devicetree/base/soc/pinctrl@1c20800/usb0-id-det-pin/pins = PH8
+/sys/firmware/devicetree/base/soc/pinctrl@1c20800/usb0-id-det-pin/phandle = 
+/sys/firmware/devicetree/base/soc/pinctrl@1c20800/usb0-id-det-pin/function = gpio_in
+/sys/firmware/devicetree/base/soc/pinctrl@1c20800/usb0-id-det-pin/bias-pull-up = 
+/sys/firmware/devicetree/base/soc/pinctrl@1c20800/usb0-id-det-pin/name = usb0-id-det-pin
+/sys/firmware/devicetree/base/soc/usb@1c19000/compatible = allwinner,sun8i-a33-musb
+/sys/firmware/devicetree/base/soc/usb@1c19000/clocks =  "
+/sys/firmware/devicetree/base/soc/usb@1c19000/resets =  
+/sys/firmware/devicetree/base/soc/usb@1c19000/extcon = 
+/sys/firmware/devicetree/base/soc/usb@1c19000/phy-names = usb
+/sys/firmware/devicetree/base/soc/usb@1c19000/status = okay
+/sys/firmware/devicetree/base/soc/usb@1c19000/interrupts = G 
+/sys/firmware/devicetree/base/soc/usb@1c19000/phys = 
+/sys/firmware/devicetree/base/soc/usb@1c19000/reg = Á 
+/sys/firmware/devicetree/base/soc/usb@1c19000/dr_mode = otg
+/sys/firmware/devicetree/base/soc/usb@1c19000/interrupt-names = mc
+/sys/firmware/devicetree/base/soc/usb@1c19000/name = usb
+
+===== REGULADORES =====
+regulator: name=regulator-dummy state= type=voltage microvolts=
+regulator: name=dummy-lradc-vref state= type=voltage microvolts=3000000
+regulator: name=vcc-aldo2 state=enabled type=voltage microvolts=2500000
+regulator: name=vcc-aldo3 state=enabled type=voltage microvolts=3000000
+regulator: name=eldo1 state=disabled type=voltage microvolts=700000
+regulator: name=eldo2 state=disabled type=voltage microvolts=700000
+regulator: name=eldo3 state=disabled type=voltage microvolts=700000
+regulator: name=dldo1 state=disabled type=voltage microvolts=700000
+regulator: name=dldo2 state=disabled type=voltage microvolts=700000
+regulator: name=vcc-dldo3 state=enabled type=voltage microvolts=3000000
+regulator: name=dldo4 state=disabled type=voltage microvolts=700000
+regulator: name=rtc_ldo state= type=voltage microvolts=3000000
+regulator: name=vcc-io state=enabled type=voltage microvolts=3300000
+regulator: name=ldo_io0 state=disabled type=voltage microvolts=3800000
+regulator: name=ldo_io1 state=disabled type=voltage microvolts=3800000
+regulator: name=vdd-sys state=enabled type=voltage microvolts=1100000
+regulator: name=vdd-cpu state=enabled type=voltage microvolts=1320000
+regulator: name=dcdc4 state=disabled type=voltage microvolts=1100000
+regulator: name=vcc-dram state=enabled type=voltage microvolts=1500000
+regulator: name=vcc-lcd state=enabled type=voltage microvolts=
+regulator: name=vdd-cpus-dc5ldo state=enabled type=voltage microvolts=1100000
+regulator: name=vcc-aldo1 state=enabled type=voltage microvolts=3000000
+
+===== POWER SUPPLY =====
+supply: name=axp20x-battery type=Battery online=1 present=1 status=Charging
+  DEVTYPE=power_supply
+  OF_NAME=battery-power
+  OF_FULLNAME=/soc/rsb@1f03400/pmic@3a3/battery-power
+  OF_COMPATIBLE_0=x-powers,axp221-battery-power-supply
+  OF_COMPATIBLE_N=1
+  POWER_SUPPLY_NAME=axp20x-battery
+  POWER_SUPPLY_TYPE=Battery
+  POWER_SUPPLY_STATUS=Charging
+  POWER_SUPPLY_HEALTH=Good
+  POWER_SUPPLY_PRESENT=1
+  POWER_SUPPLY_ONLINE=1
+  POWER_SUPPLY_VOLTAGE_MAX=4200000
+  POWER_SUPPLY_VOLTAGE_MIN=3300000
+  POWER_SUPPLY_VOLTAGE_MAX_DESIGN=4200000
+  POWER_SUPPLY_VOLTAGE_MIN_DESIGN=3300000
+  POWER_SUPPLY_VOLTAGE_NOW=4084300
+  POWER_SUPPLY_CURRENT_NOW=2000
+  POWER_SUPPLY_CHARGE_FULL_DESIGN=3000000
+  POWER_SUPPLY_CONSTANT_CHARGE_CURRENT=300000
+  POWER_SUPPLY_CONSTANT_CHARGE_CURRENT_MAX=300000
+  POWER_SUPPLY_CAPACITY=98
+  POWER_SUPPLY_TYPE=Battery
+supply: name=axp20x-usb type=USB online=1 present=1 status=
+  DEVTYPE=power_supply
+  OF_NAME=usb-power
+  OF_FULLNAME=/soc/rsb@1f03400/pmic@3a3/usb-power
+  OF_COMPATIBLE_0=x-powers,axp223-usb-power-supply
+  OF_COMPATIBLE_N=1
+  POWER_SUPPLY_NAME=axp20x-usb
+  POWER_SUPPLY_TYPE=USB
+  POWER_SUPPLY_HEALTH=Good
+  POWER_SUPPLY_PRESENT=1
+  POWER_SUPPLY_ONLINE=1
+  POWER_SUPPLY_VOLTAGE_MIN=4000000
+  POWER_SUPPLY_INPUT_CURRENT_LIMIT=-1
+  POWER_SUPPLY_TYPE=USB
+
+===== UDC (USB Device Controller) =====
+udc(s): musb-hdrc.2.auto
+musb-hdrc.2.auto/state: configured
+musb-hdrc.2.auto/function: g1
+musb-hdrc.2.auto/current_speed: high-speed
+musb-hdrc.2.auto/maximum_speed: high-speed
+musb-hdrc.2.auto/soft_connect: 
+  USB_UDC_NAME=musb-hdrc
+  USB_UDC_DRIVER=g1
+driver do UDC: musb-hdrc
+
+===== MODULOS USB =====
+modulos carregados: musb_hdrc sunxi_sram phy_sun4i_usb axp20x_usb_power libcomposite
+driver musb-hdrc em /sys/bus/platform/drivers: 1
+
+===== GADGET CONFIGFS (g1) =====
+gadget: /sys/kernel/config/usb_gadget/g1
+UDC vinculado: musb-hdrc.2.auto
+idVendor: 0x1d6b
+idProduct: 0x0104
+bcdDevice: 0x0100
+bcdUSB: 0x0200
+bDeviceClass: 0xef
+bDeviceSubClass: 0x02
+bDeviceProtocol: 0x01
+strings/0x409: manufacturer=goodluckOS product=GA36MB
+config c.1: configuration=Serial + MTP
+  MaxPower = 250
+  acm.usb0 -> ../../../../usb_gadget/g1/functions/acm.usb0
+  bmAttributes = 0x80
+  ffs.mtp -> ../../../../usb_gadget/g1/functions/ffs.mtp
+os_desc/use: 0
+configs/c.1/os_desc: (sem link)
+funcoes: acm.usb0 ffs.mtp 
+mount configfs: none /sys/kernel/config configfs rw,relatime 0 0
+
+===== MTP / FUNCTIONFS / PROCESSOS =====
+ffs-mtp montado: 1; endpoints visiveis: 0; endpoints: ep0=0 ep1=0 ep2=0 ep3=0
+endpoints de /dev/ffs-mtp nao sao legiveis por este usuario (diretorio root-only); checagem de ep0..ep3 limitada
+mtp /dev/ffs-mtp functionfs rw,relatime 0 0
+processos: umtprd=1 udhcpd=0 udhcpc=0 dropbear=1
+pidfiles: umtprd=vivo udhcpd=ausente udhcpc=ausente
+--- ps (processos USB relevantes) ---
+  207 root     /usr/sbin/dropbear -R
+ 4378 root     umtprd
+ 6011 player   grep -E umtprd|udhcpd|udhcpc|dropbear|usb-gadget
+
+===== REDE USB (usb0) =====
+interfaces: lo
+usb0 presente: 0 operstate=- carrier=- admin_up=- speed=- mac=-
+usb0 IPv4: nenhum
+--- ip -o link ---
+1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 qdisc noqueue qlen 1000\    link/loopback 00:00:00:00:00:00 brd 00:00:00:00:00:00
+--- ip -4 addr ---
+1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 qdisc noqueue qlen 1000
+    inet 127.0.0.1/8 scope host lo
+       valid_lft forever preferred_lft forever
+--- ip route ---
+--- /proc/net/dev ---
+Inter-|   Receive                                                |  Transmit
+ face |bytes    packets errs drop fifo frame compressed multicast|bytes    packets errs drop fifo colls carrier compressed
+    lo:    1000      12    0    0    0     0          0         0     1000      12    0    0    0     0       0          0
+--- /proc/net/route ---
+Iface	Destination	Gateway 	Flags	RefCnt	Use	Metric	Mask		MTU	Window	IRTT                                                       
+--- netstat -lnt ---
+Active Internet connections (only servers)
+Proto Recv-Q Send-Q Local Address           Foreign Address         State       
+tcp        0      0 0.0.0.0:22              0.0.0.0:*               LISTEN      
+
+===== SERVIDORES DA REDE USB =====
+dropbear rodando: 1; escutando na porta 22: 1; ip_forward=0
+--- /etc/udhcpd.conf ---
+# USB network mode (usb-mode.sh network): the PC on the other end of the cable gets
+# 192.168.36.2. No router or DNS, so the PC keeps its own default route.
+interface usb0
+start 192.168.36.2
+end 192.168.36.2
+max_leases 1
+# Leases are not kept: there is one address, for whatever is on the cable
+lease_file /dev/null
+opt subnet 255.255.255.0
+opt lease 86400
+--- /usr/share/udhcpc/usb0.script ---
+#!/bin/sh
+# udhcpc on usb0 (S30usb-gadget): the address a PC or phone that shares its internet hands out, with its route
+# and DNS. Unlike the default script, it leaves the console's own 192.168.36.1 on usb0.
+LEASE=/run/udhcpc.usb0.lease
+RESOLV=/etc/resolv.conf
+
+# resolv.conf may be a symlink to /tmp, so it is rewritten, not replaced
+drop_dns() {
+    t=$(mktemp)
+    grep -vE "# $interface\$" $RESOLV > "$t" 2>/dev/null
+    cat "$t" > $RESOLV
+    rm -f "$t"
+}
+
+drop_lease() {
+    [ -f $LEASE ] && ip addr del "$(cat $LEASE)" dev "$interface" 2>/dev/null
+    rm -f $LEASE
+    while ip route del default dev "$interface" 2>/dev/null; do :; done
+}
+
+case "$1" in
+    deconfig)
+        ip link set "$interface" up
+        drop_lease
+        drop_dns
+        ;;
+    renew|bound)
+        new="$ip/${mask:-${subnet:-24}}"
+        if [ "$(cat $LEASE 2>/dev/null)" != "$new" ]; then
+            drop_lease
+            ip addr add "$new" dev "$interface" && echo "$new" > $LEASE
+        fi
+        while ip route del default dev "$interface" 2>/dev/null; do :; done
+        for r in $router; do ip route add default via "$r" dev "$interface" && break; done
+        drop_dns
+        for d in $dns; do echo "nameserver $d # $interface" >> $RESOLV; done
+        ;;
+esac
+exit 0
+--- /etc/init.d/S50dropbear ---
+#!/bin/sh
+#
+# Starts dropbear sshd.
+#
+
+# Allow a few customizations from a config file
+test -r /etc/default/dropbear && . /etc/default/dropbear
+
+start() {
+	DROPBEAR_ARGS="$DROPBEAR_ARGS -R"
+
+	# If /etc/dropbear is a symlink to /var/run/dropbear, and
+	#   - the filesystem is RO (i.e. we can not rm the symlink),
+	#     create the directory pointed to by the symlink.
+	#   - the filesystem is RW (i.e. we can rm the symlink),
+	#     replace the symlink with an actual directory
+	if [ -L /etc/dropbear \
+	     -a "$(readlink /etc/dropbear)" = "/var/run/dropbear" ]
+	then
+		if rm -f /etc/dropbear >/dev/null 2>&1; then
+			mkdir -p /etc/dropbear
+		else
+			echo "No persistent location to store SSH host keys. New keys will be"
+			echo "generated at each boot. Are you sure this is what you want to do?"
+			mkdir -p "$(readlink /etc/dropbear)"
+		fi
+	fi
+
+	printf "Starting dropbear sshd: "
+	umask 077
+
+	start-stop-daemon -S -q -p /var/run/dropbear.pid \
+		--exec /usr/sbin/dropbear -- $DROPBEAR_ARGS
+	[ $? = 0 ] && echo "OK" || echo "FAIL"
+}
+stop() {
+	printf "Stopping dropbear sshd: "
+	start-stop-daemon -K -q -p /var/run/dropbear.pid
+	[ $? = 0 ] && echo "OK" || echo "FAIL"
+}
+restart() {
+	stop
+	start
+}
+
+case "$1" in
+  start)
+  	start
+	;;
+  stop)
+  	stop
+	;;
+  restart|reload)
+  	restart
+	;;
+  *)
+	echo "Usage: $0 {start|stop|restart}"
+	exit 1
+esac
+
+script usb0.script: presente
+init S50dropbear: presente
+
+===== SCRIPTS E CONFIGURACAO DO GOODLUCKOS =====
+usb-mode.sh: 1 (arquivo: /usr/local/bin/usb-mode.sh)
+S30usb-gadget: presente; suporta MTP: 1; suporta rede NCM: 1
+modo salvo em /etc/player-flags/usb-mode: mtp
+umtprd.conf: 1; doas permite usb-mode.sh: 1
+permite executar usb-mode.sh via doas? 1
+  doas.conf:8:permit nopass player as root cmd usb-mode.sh
+  doas.conf:9:permit nopass player as root cmd /usr/local/bin/usb-mode.sh
+
+===== LOG /tmp/usb-gadget.log =====
+arquivo: /tmp/usb-gadget.log
+state after 15s: not attached
+state after 15s: configured
+state after 15s: configured
+
+===== LOG /tmp/umtprd.log =====
+arquivo: /tmp/umtprd.log
+[uMTPrd - 08:16:08 - Info] uMTP Responder
+[uMTPrd - 08:16:08 - Info] Version: v1.8.1 compiled Dec 29 2026@17:26:02
+[uMTPrd - 08:16:08 - Info] (c) 2018 - 2025 Viveris Technologies
+[uMTPrd - 08:16:08 - Info] Add storage HOME - Root Path: /home/player - UID: -1 - GID: -1 - Flags: 0x00000000
+[uMTPrd - 08:16:08 - Info] Add storage External card - Root Path: /media/external - UID: -1 - GID: -1 - Flags: 0x00000002
+[uMTPrd - 08:16:08 - Info] USB Device path : /dev/ffs-mtp/ep0
+[uMTPrd - 08:16:08 - Info] USB In End point path : /dev/ffs-mtp/ep1
+[uMTPrd - 08:16:08 - Info] USB Out End point path : /dev/ffs-mtp/ep2
+[uMTPrd - 08:16:08 - Info] USB Event End point path : /dev/ffs-mtp/ep3
+[uMTPrd - 08:16:08 - Info] USB Max packet size : 0x200 bytes
+[uMTPrd - 08:16:08 - Info] USB Max write buffer size : 0x2000 bytes
+[uMTPrd - 08:16:08 - Info] USB Max read buffer size : 0x2000 bytes
+[uMTPrd - 08:16:08 - Info] Read file buffer size : 0x100000 bytes
+[uMTPrd - 08:16:08 - Info] Manufacturer string : goodluckOS
+[uMTPrd - 08:16:08 - Info] Product string : GA36MB
+[uMTPrd - 08:16:08 - Info] Serial string : 0123456789
+[uMTPrd - 08:16:08 - Info] Firmware Version string : goodluckOS
+[uMTPrd - 08:16:08 - Info] MTP Exstensions string : microsoft.com: 1.0; android.com: 1.0;
+[uMTPrd - 08:16:08 - Info] Interface string : MTP
+[uMTPrd - 08:16:08 - Info] USB Vendor ID : 0x1D6B
+[uMTPrd - 08:16:08 - Info] USB Product ID : 0x0100
+[uMTPrd - 08:16:08 - Info] USB class ID : 0x06
+[uMTPrd - 08:16:08 - Info] USB subclass ID : 0x01
+[uMTPrd - 08:16:08 - Info] USB Protocol ID : 0x01
+[uMTPrd - 08:16:08 - Info] USB Device version : 0x3008
+[uMTPrd - 08:16:08 - Info] USB FunctionFS Mode
+[uMTPrd - 08:16:08 - Info] Wait for connection : 0
+[uMTPrd - 08:16:08 - Info] Loop on disconnect : 1
+[uMTPrd - 08:16:08 - Info] Show hidden files : 1
+[uMTPrd - 08:16:08 - Info] File creation umask : System default umask
+[uMTPrd - 08:16:08 - Info] Default UID : 0
+[uMTPrd - 08:16:08 - Info] Default GID : 0
+[uMTPrd - 08:16:08 - Info] inotify : yes
+[uMTPrd - 08:16:08 - Info] Sync when close : no
+
+===== LOG /var/log/messages (linhas USB relevantes) =====
+May  5 08:09:47 goodluckOS kern.info kernel: [    0.052061] usbcore: registered new interface driver usbfs
+May  5 08:09:47 goodluckOS kern.info kernel: [    0.052155] usbcore: registered new interface driver hub
+May  5 08:09:47 goodluckOS kern.info kernel: [    0.052223] usbcore: registered new device driver usb
+May  5 08:09:47 goodluckOS kern.info kernel: [    0.209879] usbcore: registered new interface driver usbhid
+May  5 08:09:47 goodluckOS kern.info kernel: [    0.209922] usbhid: USB HID core driver
+May  5 08:09:47 goodluckOS kern.info kernel: [    0.266122] axp20x-rsb sunxi-rsb-3a3: AXP20x variant AXP223 found
+May  5 08:09:47 goodluckOS kern.info kernel: [    0.270237] input: axp20x-pek as /devices/platform/soc/1f03400.rsb/sunxi-rsb-3a3/axp221-pek/input/input1
+May  5 08:09:47 goodluckOS kern.warn kernel: [    0.271488] axp20x-adc axp22x-adc: DMA mask not set
+May  5 08:09:47 goodluckOS kern.warn kernel: [    0.272710] axp20x-battery-power-supply axp20x-battery-power-supply: DMA mask not set
+May  5 08:09:47 goodluckOS kern.err kernel: [    0.273510] axp20x-battery-power-supply axp20x-battery-power-supply: couldn't set ccc from DT: fallback to min value
+May  5 08:09:47 goodluckOS kern.warn kernel: [    0.274865] axp20x-usb-power-supply axp20x-usb-power-supply: DMA mask not set
+May  5 08:09:47 goodluckOS kern.info kernel: [    0.276665] axp20x-rsb sunxi-rsb-3a3: AXP20X driver loaded
+May  5 08:09:47 goodluckOS kern.warn kernel: [    2.791756] usb_phy_generic usb_phy_generic.1.auto: dummy supplies not allowed for exclusive requests (id=vbus)
+May  5 08:09:47 goodluckOS kern.info kernel: [    2.806306] musb-hdrc musb-hdrc.2.auto: MUSB HDRC host driver
+May  5 08:09:47 goodluckOS kern.info kernel: [    2.813704] musb-hdrc musb-hdrc.2.auto: new USB bus registered, assigned bus number 1
+May  5 08:09:47 goodluckOS kern.info kernel: [    2.824802] usb usb1: New USB device found, idVendor=1d6b, idProduct=0002, bcdDevice= 7.02
+May  5 08:09:47 goodluckOS kern.info kernel: [    2.836576] usb usb1: New USB device strings: Mfr=3, Product=2, SerialNumber=1
+May  5 08:09:47 goodluckOS kern.info kernel: [    2.852031] usb usb1: Product: MUSB HDRC host driver
+May  5 08:09:47 goodluckOS kern.info kernel: [    2.858740] usb usb1: Manufacturer: Linux 7.2.9-dirty musb-hcd
+May  5 08:09:47 goodluckOS kern.info kernel: [    2.866237] usb usb1: SerialNumber: musb-hdrc.2.auto
+May  5 08:09:47 goodluckOS kern.info kernel: [    2.873527] hub 1-0:1.0: USB hub found
+May  5 08:09:47 goodluckOS kern.info kernel: [    2.888422] ehci-platform 1c1a000.usb: EHCI Host Controller
+May  5 08:09:47 goodluckOS kern.info kernel: [    2.888910] ohci-platform 1c1a400.usb: Generic Platform OHCI controller
+May  5 08:09:47 goodluckOS kern.info kernel: [    2.894045] ehci-platform 1c1a000.usb: new USB bus registered, assigned bus number 2
+May  5 08:09:47 goodluckOS kern.info kernel: [    2.900792] ohci-platform 1c1a400.usb: new USB bus registered, assigned bus number 3
+May  5 08:09:47 goodluckOS kern.info kernel: [    2.946987] ohci-platform 1c1a400.usb: irq 176, io mem 0x01c1a400
+May  5 08:09:47 goodluckOS kern.info kernel: [    2.947078] ehci-platform 1c1a000.usb: irq 175, io mem 0x01c1a000
+May  5 08:09:47 goodluckOS kern.info kernel: [    2.985150] ehci-platform 1c1a000.usb: USB 2.0 started, EHCI 1.00
+May  5 08:09:47 goodluckOS kern.info kernel: [    2.992800] usb usb2: New USB device found, idVendor=1d6b, idProduct=0002, bcdDevice= 7.02
+May  5 08:09:47 goodluckOS kern.info kernel: [    3.004156] usb usb2: New USB device strings: Mfr=3, Product=2, SerialNumber=1
+May  5 08:09:47 goodluckOS kern.info kernel: [    3.014294] usb usb2: Product: EHCI Host Controller
+May  5 08:09:47 goodluckOS kern.info kernel: [    3.020632] usb usb2: Manufacturer: Linux 7.2.9-dirty ehci_hcd
+May  5 08:09:47 goodluckOS kern.info kernel: [    3.027948] usb usb2: SerialNumber: 1c1a000.usb
+May  5 08:09:47 goodluckOS kern.info kernel: [    3.034612] hub 2-0:1.0: USB hub found
+May  5 08:09:47 goodluckOS kern.info kernel: [    3.045651] usb usb3: New USB device found, idVendor=1d6b, idProduct=0001, bcdDevice= 7.02
+May  5 08:09:47 goodluckOS kern.info kernel: [    3.056841] usb usb3: New USB device strings: Mfr=3, Product=2, SerialNumber=1
+May  5 08:09:47 goodluckOS kern.info kernel: [    3.066859] usb usb3: Product: Generic Platform OHCI controller
+May  5 08:09:47 goodluckOS kern.info kernel: [    3.074200] usb usb3: Manufacturer: Linux 7.2.9-dirty ohci_hcd
+May  5 08:09:47 goodluckOS kern.info kernel: [    3.081482] usb usb3: SerialNumber: 1c1a400.usb
+May  5 08:09:47 goodluckOS kern.info kernel: [    3.088082] hub 3-0:1.0: USB hub found
+May  5 08:09:49 goodluckOS authpriv.info dropbear[207]: Running in background
+May  5 08:12:13 goodluckOS authpriv.info doas: player ran command /usr/local/bin/usb-mode.sh network as root from /home/player
+May  5 08:12:14 goodluckOS kern.info kernel: [  150.623634] ffs_data_put(): freeing
+May  5 08:12:15 goodluckOS kern.info kernel: [  150.750873] configfs-gadget.g1 gadget.0: HOST MAC 06:12:00:00:3c:ed
+May  5 08:12:15 goodluckOS kern.info kernel: [  150.757365] configfs-gadget.g1 gadget.0: MAC 02:12:00:00:3c:ed
+May  5 08:12:24 goodluckOS authpriv.info dropbear[433]: Child connection from 192.168.36.2:60604
+May  5 08:12:24 goodluckOS authpriv.info dropbear[433]: Generated hostkey /etc/dropbear/dropbear_ed25519_host_key, fingerprint is SHA256:ktTc5QXdKXLH3Z2g53uH5s9kDIHufD8F+Pk8RYP0En0
+May  5 08:12:40 goodluckOS authpriv.warn dropbear[433]: Bad password attempt for 'root' from 192.168.36.2:60604
+May  5 08:12:42 goodluckOS authpriv.info dropbear[433]: Exit before auth from <192.168.36.2:60604>: (user 'root', 1 fails): Error reading: Connection reset by peer
+May  5 08:13:29 goodluckOS authpriv.info dropbear[441]: Child connection from 192.168.36.2:53233
+May  5 08:13:32 goodluckOS authpriv.notice dropbear[441]: Password auth succeeded for 'root' from 192.168.36.2:53233
+May  5 08:13:40 goodluckOS authpriv.info dropbear[441]: Exit (root) from <192.168.36.2:53233>: Disconnect received
+May  5 08:15:34 goodluckOS authpriv.info doas: player ran command /usr/local/bin/usb-mode.sh mtp as root from /home/player
+May  5 08:15:44 goodluckOS authpriv.info doas: player ran command appctl launch-application cd '/home/player/apps/glos-otg-debug' && sh run.sh 1 as root from /home/player
+May  5 08:15:44 goodluckOS user.warn kernel: [  360.598155] appd: launching app: cd '/home/player/apps/glos-otg-debug' && sh run.sh
+May  5 08:15:55 goodluckOS authpriv.info doas: player ran command /usr/local/bin/usb-mode.sh network as root from /home/player/apps/glos-otg-debug
+May  5 08:15:56 goodluckOS kern.info kernel: [  371.854096] ffs_data_put(): freeing
+May  5 08:15:56 goodluckOS kern.info kernel: [  371.980563] configfs-gadget.g1 gadget.0: HOST MAC 06:12:00:00:3c:ed
+May  5 08:15:56 goodluckOS kern.info kernel: [  371.988104] configfs-gadget.g1 gadget.0: MAC 02:12:00:00:3c:ed
+May  5 08:16:06 goodluckOS authpriv.info doas: player ran command /usr/local/bin/usb-mode.sh mtp as root from /home/player/apps/glos-otg-debug
+
+===== DMESG (linhas USB relevantes) =====
+  [    0.000000] Booting Linux on physical CPU 0x0
+  [    0.000000] arch_timer: cp15 timer running at 24.00MHz (sec-phys).
+  [    0.052061] usbcore: registered new interface driver usbfs
+  [    0.052155] usbcore: registered new interface driver hub
+  [    0.052223] usbcore: registered new device driver usb
+  [    0.207692] sunxi-wdt 1c20ca0.watchdog: Watchdog enabled (timeout=16 sec, nowayout=0)
+  [    0.209879] usbcore: registered new interface driver usbhid
+  [    0.209922] usbhid: USB HID core driver
+  [    0.254414] sun8i-a23-r-pinctrl 1f02c00.pinctrl: initialized sunXi PIO driver
+  [    0.265490] sunxi-rsb 1f03400.rsb: RSB running at 3000000 Hz
+  [    0.266122] axp20x-rsb sunxi-rsb-3a3: AXP20x variant AXP223 found
+  [    0.270237] input: axp20x-pek as /devices/platform/soc/1f03400.rsb/sunxi-rsb-3a3/axp221-pek/input/input1
+  [    0.271488] axp20x-adc axp22x-adc: DMA mask not set
+  [    0.272710] axp20x-battery-power-supply axp20x-battery-power-supply: DMA mask not set
+  [    0.273510] axp20x-battery-power-supply axp20x-battery-power-supply: couldn't set ccc from DT: fallback to min value
+  [    0.274865] axp20x-usb-power-supply axp20x-usb-power-supply: DMA mask not set
+  [    0.276665] axp20x-rsb sunxi-rsb-3a3: AXP20X driver loaded
+  [    0.282826] sun8i-a33-pinctrl 1c20800.pinctrl: initialized sunXi PIO driver
+  [    1.997804] sunxi-mmc 1c10000.mmc: initialized, max. request size: 16384 KB
+  [    1.997804] sunxi-mmc 1c0f000.mmc: initialized, max. request size: 16384 KB
+  [    2.791756] usb_phy_generic usb_phy_generic.1.auto: dummy supplies not allowed for exclusive requests (id=vbus)
+  [    2.806306] musb-hdrc musb-hdrc.2.auto: MUSB HDRC host driver
+  [    2.813704] musb-hdrc musb-hdrc.2.auto: new USB bus registered, assigned bus number 1
+  [    2.824802] usb usb1: New USB device found, idVendor=1d6b, idProduct=0002, bcdDevice= 7.02
+  [    2.836576] usb usb1: New USB device strings: Mfr=3, Product=2, SerialNumber=1
+  [    2.852031] usb usb1: Product: MUSB HDRC host driver
+  [    2.858740] usb usb1: Manufacturer: Linux 7.2.9-dirty musb-hcd
+  [    2.866237] usb usb1: SerialNumber: musb-hdrc.2.auto
+  [    2.873527] hub 1-0:1.0: USB hub found
+  [    2.888422] ehci-platform 1c1a000.usb: EHCI Host Controller
+  [    2.888910] ohci-platform 1c1a400.usb: Generic Platform OHCI controller
+  [    2.894045] ehci-platform 1c1a000.usb: new USB bus registered, assigned bus number 2
+  [    2.900792] ohci-platform 1c1a400.usb: new USB bus registered, assigned bus number 3
+  [    2.946987] ohci-platform 1c1a400.usb: irq 176, io mem 0x01c1a400
+  [    2.947078] ehci-platform 1c1a000.usb: irq 175, io mem 0x01c1a000
+  [    2.985150] ehci-platform 1c1a000.usb: USB 2.0 started, EHCI 1.00
+  [    2.992800] usb usb2: New USB device found, idVendor=1d6b, idProduct=0002, bcdDevice= 7.02
+  [    3.004156] usb usb2: New USB device strings: Mfr=3, Product=2, SerialNumber=1
+  [    3.014294] usb usb2: Product: EHCI Host Controller
+  [    3.020632] usb usb2: Manufacturer: Linux 7.2.9-dirty ehci_hcd
+  [    3.027948] usb usb2: SerialNumber: 1c1a000.usb
+  [    3.034612] hub 2-0:1.0: USB hub found
+  [    3.045651] usb usb3: New USB device found, idVendor=1d6b, idProduct=0001, bcdDevice= 7.02
+  [    3.056841] usb usb3: New USB device strings: Mfr=3, Product=2, SerialNumber=1
+  [    3.066859] usb usb3: Product: Generic Platform OHCI controller
+  [    3.074200] usb usb3: Manufacturer: Linux 7.2.9-dirty ohci_hcd
+  [    3.081482] usb usb3: SerialNumber: 1c1a400.usb
+  [    3.088082] hub 3-0:1.0: USB hub found
+  [  150.623634] ffs_data_put(): freeing
+  [  150.750873] configfs-gadget.g1 gadget.0: HOST MAC 06:12:00:00:3c:ed
+  [  150.757365] configfs-gadget.g1 gadget.0: MAC 02:12:00:00:3c:ed
+  [  360.598155] appd: launching app: cd '/home/player/apps/glos-otg-debug' && sh run.sh
+  [  371.854096] ffs_data_put(): freeing
+  [  371.980563] configfs-gadget.g1 gadget.0: HOST MAC 06:12:00:00:3c:ed
+  [  371.988104] configfs-gadget.g1 gadget.0: MAC 02:12:00:00:3c:ed
+
+===== FIM DO SNAPSHOT =====
+rotulo: 20-restaurado
