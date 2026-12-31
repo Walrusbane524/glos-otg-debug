@@ -655,7 +655,7 @@ if [ -r "$MSGS" ]; then
     fi
     # Olha o arquivo inteiro, nao so a cauda: a linha do boot pode ter saido da
     # ultima lista de 100 linhas relevantes.
-    if grep -Eiq 'MUSB HDRC host driver|VBUS_ERROR in a_wait_vrise' "$MSGS" 2>/dev/null; then
+    if grep -Eiq 'VBUS_ERROR in a_wait_vrise' "$MSGS" 2>/dev/null; then
         MSGS_HOST=1
     fi
 else
@@ -675,9 +675,9 @@ if [ -n "$_dmesg_bin" ]; then
     if [ "$_drc" = 0 ]; then
         DMESG_READABLE=1
         # Flag no dmesg inteiro (o ring pode ser maior que a cauda exibida).
-        if grep -Eiq 'MUSB HDRC host driver|VBUS_ERROR in a_wait_vrise' "$_dout" 2>/dev/null; then
+        if grep -Eiq 'VBUS_ERROR in a_wait_vrise' "$_dout" 2>/dev/null; then
             DMESG_HOST=1
-            DMESG_HOST_EV=$(grep -Ei 'MUSB HDRC host driver|VBUS_ERROR in a_wait_vrise' "$_dout" 2>/dev/null | head -n 1 | cut -c1-200 || true)
+            DMESG_HOST_EV=$(grep -Ei 'VBUS_ERROR in a_wait_vrise' "$_dout" 2>/dev/null | head -n 1 | cut -c1-200 || true)
         fi
         grep -iE 'usb|musb|gadget|ffs|ncm|udc|axp|vbus|otg|phy|sunxi' "$_dout" 2>/dev/null | tail -n 120 > "$DMESG" || true
         if [ -s "$DMESG" ]; then
@@ -702,14 +702,16 @@ fact dmesg_readable "$DMESG_READABLE"
 fact dmesg_usb_lines "$DMESG_LINES"
 fact dmesg_probe_error "$DMESG_PROBE"
 
-# Papel do controlador OTG. Quando o MUSB sobe como host, o kernel registra
-# "MUSB HDRC host driver" e tenta a_wait_vrise (VBUS_ERROR); nesse papel o UDC
-# fica "not attached" e nenhum gadget (MTP/rede) anexa, mesmo com VBUS no PMIC.
+# Papel do controlador OTG. No modo dual-role o driver host ("MUSB HDRC host
+# driver") tambem e registrado no boot mesmo quando o aparelho funciona como
+# periferico; por isso a evidencia de host preso e o "VBUS_ERROR in
+# a_wait_vrise" (tentativa de sessao host que falha) somado ao UDC
+# "not attached" e nenhum snapshot OK.
 MUSB_HOST_LOG=0
 MUSB_HOST_EVIDENCE=""
 if [ "$MSGS_HOST" = 1 ]; then
     MUSB_HOST_LOG=1
-    MUSB_HOST_EVIDENCE=$(grep -Ei 'MUSB HDRC host driver|VBUS_ERROR in a_wait_vrise' "$MSGS" 2>/dev/null | head -n 1 | cut -c1-200 || true)
+    MUSB_HOST_EVIDENCE=$(grep -Ei 'VBUS_ERROR in a_wait_vrise' "$MSGS" 2>/dev/null | head -n 1 | cut -c1-200 || true)
 fi
 if [ "$DMESG_HOST" = 1 ]; then
     MUSB_HOST_LOG=1

@@ -1,123 +1,134 @@
-# REVISAO.md - glos-otg-debug 1.0.2
+# REVISAO.md - glos-otg-debug 1.0.3
 
-Data: 2026-12-31
+Date: 2026-12-31
 
-## O que foi entregue
+## What was delivered
 
-App de terminal instalável pelo App Installer do goodluckOS para diagnosticar
-MTP e rede USB via OTG no R36S (GA36-MB, A23/A33). Quatro scripts POSIX:
+Terminal app installable through the goodluckOS App Installer to diagnose MTP
+and USB network over OTG on the R36S (GA36-MB, A23/A33). Four POSIX scripts:
 
-- `run.sh`: espera inicial, snapshots, teste ativo via `doas usb-mode.sh`,
-  restauração, watchdog em shell puro, relatório e histórico;
-- `collect.sh`: coleta somente-leitura de DT/PMIC/reguladores/power supply, UDC,
-  configfs, FunctionFS/umtprd, `usb0`, `udhcpd`/Dropbear, scripts e logs;
-- `analyze.sh`: regras de causa (VBUS, enumeração, UDC ausente, fallback serial,
-  daemons/serviços, carrier da rede, reaplicação) e priorização P1/P2/P3;
-- `issue.sh`: template de issue em inglês com ambiente, achados, matriz e
-  checklist do host.
+- `run.sh`: initial wait, snapshots, active test via `doas usb-mode.sh`,
+  restore, pure-shell watchdog, report and history;
+- `collect.sh`: read-only collection of DT/PMIC/regulators/power supply, UDC,
+  configfs, FunctionFS/umtprd, `usb0`, `udhcpd`/Dropbear, scripts and logs;
+- `analyze.sh`: cause rules (VBUS, enumeration, missing UDC, serial fallback,
+  daemons/services, network carrier, re-apply) and P1/P2/P3 prioritization;
+- `issue.sh`: English issue template with environment, findings, matrix and
+  host checklist.
 
-Pacotes em `dist/` (não versionados):
-- `glos-otg-debug.zip` (instalação; pasta `glos-otg-debug/` com 9 arquivos) e
+Packages in `dist/` (not versioned):
+- `glos-otg-debug.zip` (install; `glos-otg-debug/` folder with 9 files) and
   `.sha256`;
-- `update.zip` (mesmo conteúdo, sem `data/`, seguro para extrair sobre a
-  instalação existente) e `.sha256`.
+- `update.zip` (same contents, no `data/`, safe to extract over an existing
+  install) and `.sha256`.
 
-SHA-256 dos dois zips (idênticos):
-`a954ab77daabe47cde33355396f531767e4a26a9bfb4fae6e67110e7c7e53a7c`.
-Os dois passam nas regras do App Installer do goodluckOS (commit fixado
-`078c829924f59c08a37246c48005c432fcc035b1`), inclusive no leitor C++ real.
-O zip é reproduzível: `scripts/package.sh` fixa mtime (2026-12-31 00:00 UTC) e
-ordem dos arquivos, então builds repetidos geram o mesmo SHA-256. Não há
-binário separado: o app é somente shell/arquivos de texto; `LICENSE`
-(GPL-2.0-only) vai na raiz do repo, dentro do zip e como anexo da release.
+SHA-256 of both zips (identical): `7c58f6b9fda780e1fe12834c8b7987c54f5833a32be4b4e41e816d05866f5784`.
+Both pass the goodluckOS App Installer rules (pinned commit
+`078c829924f59c08a37246c48005c432fcc035b1`), including the real C++ reader.
+The zip is reproducible: `scripts/package.sh` fixes mtime (2026-12-31 00:00
+UTC) and file order, so repeated builds produce the same SHA-256. There is no
+separate binary: the app is only shell/text files; `LICENSE` (GPL-2.0-only)
+lives at the repo root, inside the zip and as a release asset.
 
-## Versão 1.0.1 (correção a partir do primeiro log em R36S físico)
+## Version 1.0.3 (post-patch log and host trigger fix)
 
-O dono instalou e executou a 1.0.0 em um R36S real (GA36-MB A33, AXP223) e
-enviou o `latest.txt`. Achados do log:
+The owner applied `goodluckos-a33-id-pinctrl.patch` to the A33 DTS (PH8 as
+`gpio_in` with `bias-pull-up`), rebuilt and flashed the boot image (new
+kernel: `#2 SMP PREEMPT Thu Dec 31 13:24:02 UTC 2026`), and sent the 1.0.2
+`latest.txt` after the patch on 2026-12-31. Findings:
 
-- `axp20x-usb` com `online=0 present=0` nos três snapshots; UDC
-  `musb-hdrc.2.auto` em `not attached`; MUSB em `b_idle` com `SessEnd`;
-  `dmesg` com `VBUS_ERROR` durante o boot. Nenhum VBUS do PC chegou à OTG.
-- Gadget MTP, `umtprd`, script NCM, `udhcpd`, `udhcpc` e `dropbear` presentes e
-  funcionando; a troca ativa `mtp -> network -> mtp` via `doas usb-mode.sh`
-  retornou `rc=0` nos dois sentidos. O problema observado não é dos scripts de
-  MTP/rede.
-- Falso positivo do app: `/dev/ffs-mtp` é montado por root com modo `0500`
-  (padrão do FunctionFS), então como `player` o app não enxerga `ep0..ep3` e
-  acusou `FUNCTIONFS_INCOMPLETO` P1 indevidamente.
+- `00-inicial` (MTP): `MTP_OK`, UDC `musb-hdrc.2.auto` in `configured`,
+  `vbus=1`, `ffs-mtp` mounted, `umtprd` running. `20-restaurado` (MTP):
+  `MTP_OK` again.
+- `10-network`: `REDE_OK`, UDC `configured`, `usb0 presente=1 operstate=up
+  carrier=1`, IPv4 `192.168.36.1/24`, `udhcpd=1`, `udhcpc=1`, `dropbear=1`
+  listening on 22. Active switch `mtp -> network -> mtp` with `rc=0`.
+- `dropbear` logged a successful root authentication from `192.168.36.2`; the
+  owner confirmed that **MTP and SSH over the cable in network mode work**.
+- No P1 in the report; only P3 `MTP_OK`/`REDE_OK`. Confirms the root cause
+  (PH8 without `bias-pull-up`) and the patch.
+- Nuance found in the post-patch boot: the `MUSB HDRC host driver` line still
+  appears in dmesg even though the device works as a peripheral — dual-role
+  MUSB registers the host driver at boot. What disappeared with the patch was
+  `VBUS_ERROR in a_wait_vrise`. Version 1.0.2 did not report a false
+  `MUSB_MODO_HOST` in this log because the `ANY_OK=0` gate suppressed it, but
+  on a healthy device without a cable (or on a failure without `VBUS_ERROR`)
+  the trigger based only on `MUSB HDRC host driver` could produce a false
+  positive.
 
-Correções da 1.0.1:
-- `collect.sh` registra `ffs_visible=1/0` (permissão de leitura/execução do
-  diretório FunctionFS); `analyze.sh` só acusa `FUNCTIONFS_INCOMPLETO` quando o
-  diretório é acessível e falta o mount ou `ep1`. Com endpoints ocultos, valida
-  mount + `umtprd` + UDC e anota a limitação no snapshot; como root continua
-  conferindo os endpoints.
-- `SEM_VBUS` agora orienta usar cabo USB-A para USB-C de dados no GA36-MB/R36S
-  (cabo USB-C para USB-C costuma não entregar VBUS nessa placa; relatos nos
-  issues #128 e #160 do goodluckOS), além de conferir cabo/porta/PC.
-- `package.sh` gera também `update.zip` + `.sha256` (mesmo conteúdo, sem
-  `data/`; a preservação de dados vem da extração não-destrutiva);
-  `update_zip_test.py` valida que não há `data/` no pacote, que extrair sobre
-  uma instalação existente preserva `data/`, que o pacote contém a versão do
-  repositório (`VERSION`/`APP_VERSION` = 1.0.1) e que `run.sh --help` funciona.
-- Novo cenário de teste com `/dev/ffs-mtp` sem permissão (17 cenários).
+Changes in 1.0.3:
+- `collect.sh`: `musb_host_log`/`musb_host_evidence` now require
+  `VBUS_ERROR in a_wait_vrise` (no longer the host driver line), keeping
+  `grep -Eiq` over the whole file.
+- `analyze.sh`: `MUSB_MODO_HOST` text updated to "stayed stuck in host mode"
+  with `VBUS_ERROR in a_wait_vrise` + UDC `not attached` as evidence.
+- Tests (21 total): harness default dmesg now includes `MUSB HDRC host driver`
+  as in the real kernel; new scenario ensures the host driver alone does not
+  report `MUSB_MODO_HOST` (falls back to `VBUS_SEM_ENUMERACAO`); `test_no_vbus`
+  also ensures `MUSB_MODO_HOST` is absent.
+- Version/docs/CHANGELOG updated to 1.0.3 and documentation translated to
+  English (`README.md`, `LEIA-ME.txt`, `CHANGELOG.md`, `REVISAO.md`).
 
-## Versão 1.0.2 (causa raiz a partir do segundo log em R36S físico)
+## Version 1.0.2 (root cause from the second real R36S log)
 
-O dono executou a 1.0.1 no mesmo R36S GA36-MB A33, com cabo USB-A para USB-C de
-dados em PC ligado, e enviou novo `latest.txt` em 2026-12-31. Achados:
+The owner ran 1.0.1 on the same R36S GA36-MB A33 with a USB-A to USB-C data
+cable on a powered PC and sent a new `latest.txt` on 2026-12-31. Findings:
 
-- VBUS agora presente: `axp20x-usb online=1 present=1` nos três snapshots;
-  bateria em `Charging`. O cabo entrega energia.
-- Scripts e troca ativa continuam funcionando: `umtprd` iniciou, a troca
-  `mtp -> network -> mtp` via `doas usb-mode.sh` retornou `rc=0`; no modo rede
-  `usb0` existe (`admin_up=1`), mas `operstate=down carrier=0`. O fallback
-  serial-only ocorreu 15 s após o MTP não enumerar (consequência).
-- Causa raiz: o MUSB subiu em **modo host** desde o boot — `MUSB HDRC host
-  driver`, barramento `usb1` registrado, `VBUS_ERROR in a_wait_vrise` em
-  4,65–5,11 s — e o UDC `musb-hdrc.2.auto` ficou `not attached` nos três
-  snapshots. O gadget nunca anexa porque o controlador está no papel host.
-- Correção do registro da 1.0.1: o primeiro log também já mostrava MUSB em modo
-  host com `MUSB HDRC host driver` e `VBUS_ERROR in a_wait_vrise`; a descrição
-  `b_idle`/`SessEnd` estava errada.
-- Evidência no goodluckOS (clone raso da `main` ce36b90, 2026-12-30):
-  - `kernel/Dockerfile` usa Linux `v7.2.9` + `sunxi_defconfig` com
-    `CONFIG_USB_MUSB_DUAL_ROLE`; `kernel/dts/ga36mb.dtsi` (compartilhado) define
-    `dr_mode = "otg"` e `usb0_id_det-gpios = <&pio 7 8 GPIO_ACTIVE_HIGH>` (PH8).
-  - `kernel/dts/ga36mb-a23.dtsi` define `usb0_id_det_pin` (PH8, `gpio_in`,
-    `bias-pull-up`), `pinctrl-names/pinctrl-0` em `&usbphy`,
-    `x-powers,drive-vbus-en` em `&axp22x` e `usb0_vbus-supply = <&reg_drivevbus>`.
-  - `kernel/dts/ga36mb-a33.dtsi` não tem o pinctrl/bias do PH8 nem o
-    `usb0_vbus-supply`. O PR #115 (fix de USB do A23, testado em A23 Xeno com
-    cabo USB-A–USB-C) declara que o fix foi só no A23 e os DTBs do A33 não
-    mudaram; a `main` atual segue assim.
-  - Em `drivers/phy/allwinner/phy-sun4i-usb.c` do mainline: com `dr_mode=otg` e
-    `id_det_gpio`, `id_det=0` (GPIO lido baixo) → host (`EXTCON_USB_HOST=!id_det`,
-    PHY roteado para EHCI/OHCI); `id_det=1` → periférico/MUSB. PH8 é lido como
-    GPIO de entrada sem bias automático; sem `bias-pull-up` no A33 o pino fica
-    baixo e o MUSB permanece host mesmo com VBUS.
-  - Issue `CodeZombie/goodluckOS#297` (aberta em 2026-12-31, sem respostas)
-    relata OTG parado na 0.2.1 em A33 GA36-MB.
+- VBUS present now: `axp20x-usb online=1 present=1` in all three snapshots;
+  battery `Charging`. The cable delivers power.
+- Scripts and active switch still work: `umtprd` started, the switch
+  `mtp -> network -> mtp` via `doas usb-mode.sh` returned `rc=0`; in network
+  mode `usb0` exists (`admin_up=1`), but `operstate=down carrier=0`. The
+  serial-only fallback happened 15 s after MTP failed to enumerate (a
+  consequence).
+- Root cause: MUSB came up in **host mode** since boot — `MUSB HDRC host
+  driver`, `usb1` bus registered, `VBUS_ERROR in a_wait_vrise` at 4.65–5.11 s —
+  and UDC `musb-hdrc.2.auto` stayed `not attached` in all three snapshots. The
+  gadget never attaches because the controller is in the host role.
+- Correction to the 1.0.1 record: the first log also already showed MUSB in
+  host mode with `MUSB HDRC host driver` and `VBUS_ERROR in a_wait_vrise`; the
+  `b_idle`/`SessEnd` description was wrong.
+- Evidence in goodluckOS (shallow clone of `main` ce36b90, 2026-12-30):
+  - `kernel/Dockerfile` uses Linux `v7.2.9` + `sunxi_defconfig` with
+    `CONFIG_USB_MUSB_DUAL_ROLE`; shared `kernel/dts/ga36mb.dtsi` sets
+    `dr_mode = "otg"` and `usb0_id_det-gpios = <&pio 7 8 GPIO_ACTIVE_HIGH>`
+    (PH8).
+  - `kernel/dts/ga36mb-a23.dtsi` defines `usb0_id_det_pin` (PH8, `gpio_in`,
+    `bias-pull-up`), `pinctrl-names/pinctrl-0` on `&usbphy`,
+    `x-powers,drive-vbus-en` on `&axp22x` and
+    `usb0_vbus-supply = <&reg_drivevbus>`.
+  - `kernel/dts/ga36mb-a33.dtsi` lacks the PH8 pinctrl/bias and the
+    `usb0_vbus-supply`. PR #115 (A23 USB fix, tested on an A23 Xeno with a
+    USB-A–USB-C cable) states the fix was A23-only and the A33 DTBs were
+    unchanged; current `main` is still like that.
+  - In mainline `drivers/phy/allwinner/phy-sun4i-usb.c`: with `dr_mode=otg`
+    and `id_det_gpio`, `id_det=0` (GPIO read low) → host
+    (`EXTCON_USB_HOST=!id_det`, PHY routed to EHCI/OHCI); `id_det=1` →
+    peripheral/MUSB. PH8 is read as an input GPIO with no automatic bias;
+    without `bias-pull-up` on A33 the pin stays low and MUSB remains host even
+    with VBUS.
+  - Issue `CodeZombie/goodluckOS#297` (opened 2026-12-31, no replies) reports
+    OTG stopped on 0.2.1 on an A33 GA36-MB.
 
-Mudanças da 1.0.2:
-- `collect.sh`: registra `musb_host_log` e `musb_host_evidence` a partir de
-  `/var/log/messages` e `dmesg` (`MUSB HDRC host driver` /
+Changes in 1.0.2:
+- `collect.sh`: records `musb_host_log` and `musb_host_evidence` from
+  `/var/log/messages` and `dmesg` (`MUSB HDRC host driver` /
   `VBUS_ERROR in a_wait_vrise`).
-- `analyze.sh`: emite `MUSB_MODO_HOST` (P1) quando há evidência de host, nenhum
-  snapshot OK e UDC presente; suprime `VBUS_SEM_ENUMERACAO`/`MTP_NAO_ENUMERA`
-  genéricos, anota os snapshots `NAO_ENUMERADO` com "MUSB em modo host
-  (ID/PH8)" e indica que `MTP_FALLBACK_SERIAL` é consequência. O texto aponta
-  a causa provável no `ga36mb-a33.dtsi` (PH8 sem `bias-pull-up`) e usa o
-  `ga36mb-a23.dtsi` como referência.
-- `issue.sh`: inclui `MUSB host-mode evidence in kernel log` no ambiente.
-- Três novos cenários de teste (20 no total): MUSB host com VBUS, MUSB host
-  com fallback serial (causa raiz antes do fallback) e texto de modelo não
-  fixo no A33 (A23 não recebe atribuição errada).
-- Versão/docs atualizados para 1.0.2.
+- `analyze.sh`: emits `MUSB_MODO_HOST` (P1) when host evidence exists, no
+  snapshot is OK and the UDC is present; suppresses generic
+  `VBUS_SEM_ENUMERACAO`/`MTP_NAO_ENUMERA`, annotates `NAO_ENUMERADO` snapshots
+  with "MUSB em modo host (ID/PH8)" and marks `MTP_FALLBACK_SERIAL` as a
+  consequence. The text points to the likely cause in `ga36mb-a33.dtsi` (PH8
+  without `bias-pull-up`) using `ga36mb-a23.dtsi` as reference.
+- `issue.sh`: includes `MUSB host-mode evidence in kernel log` in the
+  environment section.
+- Three new test scenarios (20 total): MUSB host with VBUS, MUSB host with
+  serial fallback (root cause before the fallback) and model text not
+  hardcoded to A33 (A23 does not get the wrong attribution).
+- Version/docs updated to 1.0.2.
 
-Correção sugerida para o goodluckOS (não aplicada no repositório upstream;
-aguarda issue/PR com o retorno do dono). Em `kernel/dts/ga36mb-a33.dtsi`:
+Suggested fix for goodluckOS (not applied to the upstream repository; waiting
+for issue/PR with the owner's feedback). In `kernel/dts/ga36mb-a33.dtsi`:
 
 ```dts
 &pio {
@@ -134,125 +145,170 @@ aguarda issue/PR com o retorno do dono). Em `kernel/dts/ga36mb-a33.dtsi`:
 };
 ```
 
-Para o modo gadget (MTP/rede) o pinctrl do ID é o mínimo. Se também quiser
-modo host OTG funcional no A33, espelhar do A23 `x-powers,drive-vbus-en` em
-`&axp22x` e `usb0_vbus-supply = <&reg_drivevbus>` em `&usbphy` (sem o
-`drive-vbus-en` o PHY adia o probe para sempre, como documentado no PR #115).
+For gadget mode (MTP/network) the ID pinctrl is the minimum. If you also want
+working OTG host mode on A33, mirror from A23 `x-powers,drive-vbus-en` on
+`&axp22x` and `usb0_vbus-supply = <&reg_drivevbus>` on `&usbphy` (without
+`drive-vbus-en` the PHY defers probe forever, as documented in PR #115).
 
-## Verificações executadas (evidência local)
+## Version 1.0.1 (fix from the first physical R36S log)
 
-- `make verify-all` (1.0.2):
-  - `dash -n` + `busybox sh -n` nos quatro scripts: ok;
-  - `tests/check_version.py`: versão 1.0.2 consistente em 4 arquivos;
-  - `tests/test_otg_debug.py`: 20 cenários em sysroot simulado, nas variantes
-    `dash` e BusyBox, todos ok; inclui MUSB em modo host com VBUS, com fallback
-    serial e em placa A23 (texto não fixo no A33), `usb0` sem carrier,
-    `power_supply` falso com "usb" no nome e FunctionFS sem permissão para `player`;
-  - `tests/app_zip_test.py`: regras estritas, CRC, conteúdo idêntico ao
-    repositório, permissões, ícone 48×48, instalação simulada, `--help`: ok
-    para `glos-otg-debug.zip` e `update.zip` (40.681 bytes cada);
-  - `tests/update_zip_test.py`: atualização sobre instalação com `data/`
-    preservado e versão 1.0.2: ok;
-  - `tests/app_installer_real_test.py`: leitor C++ real aceitou
-    `glos-otg-debug.zip` e `update.zip` e recusou cópia com CRC corrompido: ok;
-  - `scripts/package.sh`: zips reproduzíveis; SHA-256 idêntico
-    `a954ab77daabe47cde33355396f531767e4a26a9bfb4fae6e67110e7c7e53a7c`.
-- Conferido no código do goodluckOS (clone raso da `main` em 2026-12-31) que
-  `CONFIG_TIMEOUT` do BusyBox está desligado; por isso o watchdog de `run_t`
-  não usa `timeout` externo. Também conferido que `CONFIG_IP`, `NETSTAT`, `PS`,
-  `DMESG`, `LSMOD`, `NOHUP`, `SETSID` e `find -maxdepth` estão habilitados.
-- `CONFIG_FEATURE_PREFER_APPLETS` está desligado no goodluckOS; a resolução
-  explícita de caminho em `find_tool` é defesa extra e necessária para os testes
-  com o BusyBox standalone da máquina de desenvolvimento.
-- O issue #297 do goodluckOS (aberto em 2026-12-31) relata OTG parado na
-  0.2.1 em A33 GA36-MB; os dois logs recebidos são consistentes com o MUSB em
-  modo host (o segundo com VBUS presente).
-  `os-release` do goodluckOS 0.2.1 ainda diz `0.0.1` no repositório oficial.
+The owner installed and ran 1.0.0 on a real R36S (GA36-MB A33, AXP223) and sent
+`latest.txt`. Findings:
 
-## Revisão independente (Seer)
+- `axp20x-usb` with `online=0 present=0` in all three snapshots; UDC
+  `musb-hdrc.2.auto` in `not attached`; MUSB in `b_idle` with `SessEnd`;
+  `dmesg` with `VBUS_ERROR` during boot. No PC VBUS reached OTG.
+- MTP gadget, `umtprd`, NCM script, `udhcpd`, `udhcpc` and `dropbear` present
+  and working; active switch `mtp -> network -> mtp` via `doas usb-mode.sh`
+  returned `rc=0` both ways. The observed problem is not in the MTP/network
+  scripts.
+- App false positive: `/dev/ffs-mtp` is mounted by root with mode `0500`
+  (FunctionFS default), so as `player` the app cannot see `ep0..ep3` and
+  wrongly reported `FUNCTIONFS_INCOMPLETO` P1.
 
-### 1.0.0 (concluída em 2026-12-31)
+Fixes in 1.0.1:
+- `collect.sh` records `ffs_visible=1/0` (read/search permission on the
+  FunctionFS directory); `analyze.sh` only reports `FUNCTIONFS_INCOMPLETO`
+  when the directory is accessible and the mount or `ep1` is missing. With
+  hidden endpoints it validates mount + `umtprd` + UDC and notes the limitation
+  in the snapshot; as root it still checks the endpoints.
+- `SEM_VBUS` now recommends a USB-A to USB-C data cable on GA36-MB/R36S
+  (USB-C to USB-C often delivers no VBUS on this board; reports in goodluckOS
+  issues #128 and #160), besides checking cable/port/PC.
+- `package.sh` also builds `update.zip` + `.sha256` (same contents, no `data/`;
+  data preservation comes from non-destructive extraction);
+  `update_zip_test.py` validates there is no `data/` in the package, that
+  extracting over an existing install preserves `data/`, that the package
+  contains the repository version (`VERSION`/`APP_VERSION` = 1.0.1) and that
+  `run.sh --help` works.
+- New test scenario with `/dev/ffs-mtp` without permission (17 scenarios).
 
-Sem achados bloqueantes (nenhum P1 de quebra); 1 P2 + 6 P3 tratados e
-registrados no commit `6d0c0b9`: aviso de que o teste ativo derruba SSH/console
-serial USB, dependência do dropbear em `REDE_OK`, tempos 50–60 s, seleção
-estrita de `usb_online` (`type=USB`), distinção de `support_usb_mode` ausente,
-fallback de saída fora da pasta do app, `REDE_SEM_CARRIER` P2 e uso de
-`udhcpc` no texto.
+## Verification performed (local evidence)
 
-### 1.0.1 (concluída em 2026-12-31)
+- `make verify-all` (1.0.3):
+  - `dash -n` + `busybox sh -n` on the four scripts: ok;
+  - `tests/check_version.py`: version 1.0.3 consistent in 4 files;
+  - `tests/test_otg_debug.py`: 21 scenarios in a simulated sysroot, in
+    `dash` and BusyBox variants, all ok; includes MUSB stuck in host
+    (`VBUS_ERROR in a_wait_vrise`, with VBUS, with serial fallback and on an
+    A23 board), `MUSB HDRC host driver` without `VBUS_ERROR` not being host,
+    missing UDC, missing VBUS, `usb0` without carrier, fake `power_supply`
+    with "usb" in the name and FunctionFS without permission for `player`;
+  - `tests/app_zip_test.py`: strict rules, CRC, contents identical to the
+    repository, permissions, 48x48 icon, simulated install, `--help`: ok for
+    `glos-otg-debug.zip` and `update.zip`;
+  - `tests/update_zip_test.py`: update over an install with `data/` preserved
+    and version 1.0.3: ok;
+  - `tests/app_installer_real_test.py`: real C++ reader accepted
+    `glos-otg-debug.zip` and `update.zip` and rejected a corrupted-CRC copy: ok;
+  - `scripts/package.sh`: reproducible zips; identical SHA-256
+    `7c58f6b9fda780e1fe12834c8b7987c54f5833a32be4b4e41e816d05866f5784`.
+- Checked in the goodluckOS code (shallow clone of `main` on 2026-12-31) that
+  BusyBox `CONFIG_TIMEOUT` is disabled; that is why the `run.sh` watchdog does
+  not use external `timeout`. Also checked that `CONFIG_IP`, `NETSTAT`, `PS`,
+  `DMESG`, `LSMOD`, `NOHUP`, `SETSID` and `find -maxdepth` are enabled.
+- `CONFIG_FEATURE_PREFER_APPLETS` is disabled on goodluckOS; the explicit path
+  resolution in `find_tool` is extra defense and needed for tests with the
+  standalone BusyBox from the development machine.
+- goodluckOS issue #297 (opened 2026-12-31) reports OTG stopped on 0.2.1 on an
+  A33 GA36-MB; both logs received are consistent with MUSB in host mode (the
+  second one with VBUS present).
+  goodluckOS 0.2.1 `os-release` still says `0.0.1` in the official repository.
 
-Sem achados bloqueantes (0 P1, 0 P2); 5 P3 menores. Tratamento:
+## Independent review (Seer)
 
-| Sev | Achado | Tratamento |
+### 1.0.0 (completed 2026-12-31)
+
+No blocking findings (no breaking P1); 1 P2 + 6 P3 handled and recorded in
+commit `6d0c0b9`: warning that the active test drops SSH/USB serial console,
+dropbear dependency in `REDE_OK`, 50–60 s timings, stricter selection of
+`usb_online` (`type=USB`), distinction for missing `support_usb_mode`, output
+fallback outside the app folder, `REDE_SEM_CARRIER` P2 and `udhcpc` wording.
+
+### 1.0.1 (completed 2026-12-31)
+
+No blocking findings (0 P1, 0 P2); 5 minor P3. Handling:
+
+| Sev | Finding | Handling |
 |---|---|---|
-| P3 | `ffs_visible` exigia `-r` e `-x`; para `-e` nos endpoints basta `-x` (busca) | `collect.sh` agora usa apenas `-x` no diretório FunctionFS; um diretório pesquisável mas não listável continua verificável |
-| P3 | Como `player` no mount `0500`, `FUNCTIONFS_INCOMPLETO` só é alcançável como root | Limitação inerente documentada no `README.md`, `LEIA-ME.txt` e `REVISAO.md`; troca evita o falso P1 |
-| P3 | `update.zip` é cópia byte-a-byte do zip de instalação | Aceito pelo requisito ("mesmo conteúdo, sem `data/`"); `update_zip_test.py` valida a extração preservando `data/`, e o leitor real é rodado nos dois pacotes |
-| P3 | `update_zip_test.py` lia a versão do próprio zip (tautológico) | Agora compara `VERSION`/`APP_VERSION` do zip com `app/glos-otg-debug/app.puppy` do repositório (1.0.1) e `check_version.py` segue validando os 4 arquivos |
-| P3 | SHA do zip não era reproduzível (mtime embutido pelo `zip -r`) | `package.sh` fixa mtime e ordem dos arquivos; dois builds produziram o mesmo SHA-256 (`cca88f85...`) |
+| P3 | `ffs_visible` required `-r` and `-x`; checking endpoints with `-e` only needs `-x` (search) | `collect.sh` now uses only `-x` on the FunctionFS directory; a searchable but unlistable directory remains verifiable |
+| P3 | As `player` on a `0500` mount, `FUNCTIONFS_INCOMPLETO` is only reachable as root | Inherent limitation documented in `README.md`, `LEIA-ME.txt` and `REVISAO.md`; the change avoids the false P1 |
+| P3 | `update.zip` is a byte-for-byte copy of the install zip | Accepted by the requirement ("same contents, no `data/`"); `update_zip_test.py` validates extraction preserving `data/`, and the real reader runs on both packages |
+| P3 | `update_zip_test.py` read the version from the zip itself (tautological) | Now compares `VERSION`/`APP_VERSION` from the zip with `app/glos-otg-debug/app.puppy` in the repository (1.0.1) and `check_version.py` keeps validating all 4 files |
+| P3 | Zip SHA-256 was not reproducible (mtime embedded by `zip -r`) | `package.sh` fixes mtime and file order; two builds produced the same SHA-256 (`cca88f85...`) |
 
-### 1.0.2 (concluída em 2026-12-31)
+### 1.0.2 (completed 2026-12-31)
 
-Sem achados bloqueantes (0 P1); 1 P2 + 3 P3 tratados:
+No blocking findings (0 P1); 1 P2 + 3 P3 handled:
 
-| Sev | Achado | Tratamento |
+| Sev | Finding | Handling |
 |---|---|---|
-| P2 | Texto A33/PH8 no `analyze.sh` era incondicional; uma placa A23 ou outra com MUSB host receberia atribuição errada ao A33 | O achado agora usa `model`/`compatible` coletados: no A33 (compatible/model com `a33`) diz "causa provável" e aponta `ga36mb-a33.dtsi`; em outra placa informa o modelo real, cita o caso conhecido do A33 e pede conferir o pino de ID no DTS da placa. Teste novo com A23 garante que não atribui ao A33. |
-| P3 | Detecção de `musb_host_log` olhava só a cauda (100 linhas de `/var/log/messages`, 120 do dmesg filtrado); a linha de boot poderia sair do ring | `collect.sh` usa `grep -Eiq` no `/var/log/messages` inteiro e no dmesg completo (antes do filtro) para o flag e a evidência. |
-| P3 | `issue.sh` imprimia a evidência crua com `<SessEnd>` na linha do achado EN, onde o Markdown pode engolir `<...>` como tag | O achado EN remete à seção Environment (que já cita a evidência entre backticks); teste novo verifica que a linha `[P1] MUSB_MODO_HOST` não contém `<SessEnd>`. |
-| P3 | Busca de `MUSB HDRC host driver`/`VBUS_ERROR in a_wait_vrise` era case-sensitive | Todas as buscas agora usam `grep -Ei` (case-insensitive). |
+| P2 | A33/PH8 text in `analyze.sh` was unconditional; an A23 or other board with MUSB host would get the wrong A33 attribution | The finding now uses collected `model`/`compatible`: on A33 (model/compatible containing `a33`) it says "likely cause" and points to `ga36mb-a33.dtsi`; on another board it reports the real model, cites the known A33 case and asks to check the ID pin in that board's DTS. New A23 test ensures it does not attribute to A33. |
+| P3 | `musb_host_log` detection only looked at the tail (100 lines of `/var/log/messages`, 120 of filtered dmesg); the boot line could leave the ring | `collect.sh` uses `grep -Eiq` on the whole `/var/log/messages` and the full dmesg (before filtering) for the flag and evidence. |
+| P3 | `issue.sh` printed raw evidence with `<SessEnd>` in the EN finding line, where Markdown can swallow `<...>` as a tag | The EN finding now refers to the Environment section (which already backticks the evidence); new test verifies the `[P1] MUSB_MODO_HOST` line does not contain `<SessEnd>`. |
+| P3 | Search for `MUSB HDRC host driver`/`VBUS_ERROR in a_wait_vrise` was case-sensitive | All searches now use `grep -Ei` (case-insensitive). |
 
-## Não verificado em hardware real (pendência explícita)
+## Not verified on real hardware (explicit pending items)
 
-- Validação pós-patch no R36S físico: o dono relatou em 2026-12-31 que, após
-  aplicar o patch do DTS do A33 (PH8 com `bias-pull-up`) e gravar o boot
-  image, tanto o MTP quanto o SSH pela rede USB (`usb0`, modo network)
-  passaram a funcionar. Falta anexar o `latest.txt` pós-patch (`MTP_OK` /
-  `REDE_OK`) e, se possível, repetir em outra unidade/revisão A33.
-- Confirmar também FEL sem cartão no mesmo cabo USB-A–USB-C (se aparece
-  `1f3a:efe8` no `lsusb`) e testar outra porta/cabo/PC se necessário.
-- `doas /usr/local/bin/usb-mode.sh` como `player` já funcionou no aparelho
-  real (os dois sentidos, `rc=0`), e a 1.0.1 já rodou no R36S físico; a
-  enumeração real MTP/rede após VBUS continua não observada.
-- Permissões reais de `/sys/class/udc`, `/sys/class/net`, `/sys/kernel/config`,
-  `/tmp/usb-gadget.log`, `/tmp/umtprd.log` e `/var/log/messages` para `player`
-  (o log real mostrou leitura de logs e dmesg funcionando para diagnóstico).
-- Comportamento em unidade com divergência de hardware (PMIC/SoC/OTG/cabo) e
-  utilidade prática dos códigos de diagnóstico nesse cenário.
-- Riscos aceitos: o teste ativo troca o modo USB duas vezes e depende de
-  `usb-mode.sh`; se o processo for morto com SIGKILL ou faltar energia no meio,
-  o modo pode ficar no estado intermediário (o app avisa para reaplicar em
-  System Settings > USB). O `issue.md` é um rascunho local e não é enviado.
+- Post-patch validation on the physical R36S: confirmed by the 1.0.2
+  `latest.txt` (2026-12-31) with `MTP_OK`/`REDE_OK`, UDC `configured` and
+  authenticated SSH, and by the owner's report that MTP and SSH work. It is
+  still recommended to repeat on another A33/A23 unit/revision if possible,
+  and confirm the 1.0.3 app does not report `MUSB_MODO_HOST` on the fixed
+  device.
+- Also confirm FEL without a card on the same USB-A–USB-C cable (whether
+  `1f3a:efe8` appears in `lsusb`) and test another port/cable/PC if needed.
+- `doas /usr/local/bin/usb-mode.sh` as `player` already worked on the real
+  device (both directions, `rc=0`), and 1.0.1 already ran on the physical
+  R36S; real MTP/network enumeration after VBUS was not observed before the
+  DTS patch (it is now confirmed by the post-patch log).
+- Real permissions on `/sys/class/udc`, `/sys/class/net`, `/sys/kernel/config`,
+  `/tmp/usb-gadget.log`, `/tmp/umtprd.log` and `/var/log/messages` for
+  `player` (the real log showed reading logs and dmesg working for diagnosis).
+- Behavior on a unit with hardware divergence (PMIC/SoC/OTG/cable) and
+  practical usefulness of the diagnostic codes in that scenario.
+- Accepted risks: the active test switches the USB mode twice and depends on
+  `usb-mode.sh`; if the process is killed with SIGKILL or power is lost in the
+  middle, the mode may remain in the intermediate state (the app warns to
+  re-apply it in System Settings > USB). `issue.md` is a local draft and is
+  not sent.
 
-## Retorno no R36S físico
+## Physical R36S feedback
 
-Recebido em 2026-12-31 (1.0.0): execução no R36S GA36-MB A33, via launcher;
-log mostrou ausência total de VBUS (`SEM_VBUS`) e revelou o falso positivo de
-FunctionFS corrigido na 1.0.1. O log já indicava MUSB em modo host.
+Received 2026-12-31 (1.0.0): run on the R36S GA36-MB A33, from the launcher;
+the log showed total absence of VBUS (`SEM_VBUS`) and revealed the FunctionFS
+false positive fixed in 1.0.1. The log already indicated MUSB in host mode.
 
-Recebido em 2026-12-31 (1.0.1): mesmo R36S GA36-MB A33 com cabo USB-A–USB-C de
-dados em PC ligado; VBUS presente (`online=1 present=1`), troca ativa ok, mas
-MUSB em modo host (`MUSB HDRC host driver`, `VBUS_ERROR in a_wait_vrise`) e UDC
-`not attached` nos três snapshots, com fallback serial após 15 s. Causa
-provável: PH8 (`usb0_id_det`) sem `bias-pull-up` no DTS do A33. Próximo passo:
-corrigir o DTS no goodluckOS, testar a 1.0.2 no aparelho e confirmar a
-enumeração.
+Received 2026-12-31 (1.0.1): same R36S GA36-MB A33 with a USB-A–USB-C data
+cable on a powered PC; VBUS present (`online=1 present=1`), active switch ok,
+but MUSB in host mode (`MUSB HDRC host driver`, `VBUS_ERROR in a_wait_vrise`)
+and UDC `not attached` in all three snapshots, with serial fallback after 15 s.
+Likely cause: PH8 (`usb0_id_det`) without `bias-pull-up` in the A33 DTS. Next
+step: fix the DTS in goodluckOS, test 1.0.2 on the device and confirm
+enumeration.
 
-Recebido em 2026-12-31 (1.0.2, antes do patch do DTS): o R36S GA36-MB A33
-rodou a 1.0.2 e o relatório apontou `MUSB_MODO_HOST` como primeiro P1, com a
-evidência `[2.731603] musb-hdrc musb-hdrc.2.auto: MUSB HDRC host driver` e a
-causa provável no PH8/`ga36mb-a33.dtsi`; os três snapshots ficaram
-`NAO_ENUMERADO` com a nota "MUSB em modo host (ID/PH8)", `vbus=1`, e
-`MTP_FALLBACK_SERIAL` apareceu como consequência. A troca ativa
-`mtp -> network -> mtp` retornou `rc=0`. O app 1.0.2 se comportou como
-esperado; falta agora aplicar o patch no DTS do A33, reconstruir o boot image
-e confirmar a enumeração.
+Received 2026-12-31 (1.0.2, before the DTS patch): the R36S GA36-MB A33 ran
+1.0.2 and the report showed `MUSB_MODO_HOST` as the first P1, with evidence
+`[2.731603] musb-hdrc musb-hdrc.2.auto: MUSB HDRC host driver` and the likely
+cause in PH8/`ga36mb-a33.dtsi`; all three snapshots were `NAO_ENUMERADO` with
+the note "MUSB em modo host (ID/PH8)", `vbus=1`, and `MTP_FALLBACK_SERIAL`
+appeared as a consequence. The active switch `mtp -> network -> mtp` returned
+`rc=0`. The 1.0.2 app behaved as expected; the next step was to apply the patch
+to the A33 DTS, rebuild the boot image and confirm enumeration.
 
-Relatado em 2026-12-31 (pós-patch): depois de aplicar
-`goodluckos-a33-id-pinctrl.patch` (PH8 como `gpio_in` com `bias-pull-up`) e
-regravar o boot image no R36S GA36-MB A33, **MTP e SSH via cabo no modo
-network funcionaram**. Isso confirma a causa raiz (pino de ID/PH8) e a
-correção; o próximo `latest.txt` da 1.0.2 deve mostrar o UDC `configured` e
-`MTP_OK`/`REDE_OK`. Pendências: anexar esse log e propor o patch upstream
-(issue #297 / PR no goodluckOS).
+Reported 2026-12-31 (post-patch): after applying
+`goodluckos-a33-id-pinctrl.patch` (PH8 as `gpio_in` with `bias-pull-up`) and
+reflashing the boot image on the R36S GA36-MB A33, **MTP and SSH over the
+cable in network mode worked**. This confirms the root cause (ID pin/PH8) and
+the fix; the next 1.0.2 `latest.txt` should show UDC `configured` and
+`MTP_OK`/`REDE_OK`. Pending: attach that log and propose the upstream patch
+(issue #297 / PR in goodluckOS).
+
+Reported and attached 2026-12-31 (1.0.2 post-patch): `latest.txt` shows
+`MTP_OK` in 00-inicial and 20-restaurado, `REDE_OK` in 10-network, UDC
+`configured` in all three snapshots, `usb0` up with carrier and
+`192.168.36.1`, `dropbear` accepting login from `192.168.36.2`; the owner
+confirmed MTP and SSH work. The log also showed that `MUSB HDRC host driver`
+appears at boot in normal dual-role mode; 1.0.3 fixes the trigger to require
+`VBUS_ERROR in a_wait_vrise`. Full 1.0.3 validation on hardware is still
+pending (diagnostic-only change, no system files touched).

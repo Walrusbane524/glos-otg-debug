@@ -1,66 +1,67 @@
-goodluckOS OTG Debug - diagnostico de MTP e rede USB no R36S
-============================================================
+goodluckOS OTG Debug - MTP and USB network diagnostics for R36S
+================================================================
 
-O QUE FAZ
-- Coleta o estado do USB OTG (hardware/device tree, PMIC, UDC, gadget,
-  FunctionFS/umtprd, usb0, udhcpd, dropbear, scripts e logs).
-- Em modo ativo, testa os dois modos com usb-mode.sh (MTP e rede USB),
-  espera o PC enumerar e restaura o modo inicial.
-- Gera um diagnostico em portugues, um log completo e um rascunho de issue
-  em ingles. Nada e enviado pela rede.
+WHAT IT DOES
+- Collects the USB OTG state (hardware/device tree, PMIC, UDC, gadget,
+  FunctionFS/umtprd, usb0, udhcpd, dropbear, scripts and logs).
+- In active mode, tests both modes with usb-mode.sh (MTP and USB network),
+  waits for the PC to enumerate and restores the initial mode.
+- Produces a diagnostic report, a full raw log and an English issue draft.
+  Nothing is sent over the network.
 
-COMO INSTALAR
-1. Copie glos-otg-debug.zip para a pasta HOME/apps do cartao (sem extrair).
-2. No R36S: System > App Installer > aba de zips > glos-otg-debug.zip.
-3. O app aparece na linha Apps do launcher como "OTG Debug".
+HOW TO INSTALL
+1. Copy glos-otg-debug.zip to the HOME/apps folder on the card (do not extract).
+2. On the R36S: System > App Installer > zips tab > glos-otg-debug.zip.
+3. The app appears on the Apps row of the launcher as "OTG Debug".
 
-COMO USAR
-1. Conecte o cabo de dados da porta OTG (USB-C) do R36S ao PC.
-2. Abra OTG Debug. O teste leva cerca de 50 a 60 segundos (inclui 20 s de
-   espera final) e nao pede interacao.
-3. START+SELECT fecha o app; espere a contagem ou pressione START+SELECT
-   apenas depois que o log aparecer na tela.
+HOW TO USE
+1. Connect a data cable from the R36S OTG port (USB-C) to the PC.
+2. Open OTG Debug. The test takes about 50 to 60 seconds (including a 20 s
+   final wait) and needs no interaction.
+3. START+SELECT closes the app; wait for the countdown or press START+SELECT
+   only after the log appears on screen.
 
-ONDE FICA O LOG (facil de copiar pelo leitor de cartao)
-- HOME/glos-otg-debug/latest.txt  -> relatorio + log bruto completo
-- HOME/glos-otg-debug/issue.md    -> rascunho de issue em ingles
-- HOME/glos-otg-debug/history/    -> ultimos 20 logs
-Desligue o R36S, remova o cartao, abra a particao HOME no PC e copie a pasta
-glos-otg-debug. Nao precisa de MTP nem de rede funcionando.
+WHERE THE LOG IS (easy to copy with an SD card reader)
+- HOME/glos-otg-debug/latest.txt  -> report + full raw log
+- HOME/glos-otg-debug/issue.md    -> English issue draft
+- HOME/glos-otg-debug/history/    -> last 20 logs
+Power off the R36S, remove the card, open the HOME partition on the PC and
+copy the glos-otg-debug folder. MTP or network do not need to be working.
 
-O QUE FAZER COM O RESULTADO
-- Leia a secao "Causas provaveis" no latest.txt.
-- Preencha a checklist do PC no issue.md (lsusb/ip no Linux, Gerenciador de
-  Dispositivos no Windows) e anexe o latest.txt ao abrir a issue em
+WHAT TO DO WITH THE RESULT
+- Read the "Causas provaveis" (likely causes) section in latest.txt.
+- Fill in the PC checklist in issue.md (lsusb/ip on Linux, Device Manager on
+  Windows) and attach latest.txt when opening an issue at
   https://github.com/CodeZombie/goodluckOS/issues
 
-OPCOES AVANCADAS (console serial/SSH, como player ou root)
-  AVISO: por SSH/usb0 ou pelo console serial USB (ttyGS0), o teste ativo
-  reinicia o gadget e derruba a propria conexao no meio. Nesses canais use
-  --passive (so leitura). Para o teste ativo fora do launcher, rode destacado:
+ADVANCED OPTIONS (serial console/SSH, as player or root)
+  WARNING: over SSH/usb0 or the USB serial console (ttyGS0), the active test
+  restarts the gadget and drops that same connection mid-test. On those
+  channels use --passive (read-only). For the active test outside the launcher,
+  run it detached:
     setsid sh run.sh --no-wait >/tmp/otg-debug-run.log 2>&1 &
-  e leia o resultado pelo cartao SD.
-  sh run.sh --passive          so coleta o estado atual, sem trocar de modo
-  sh run.sh --no-wait          sai imediatamente no fim
-  sh run.sh --wait 0           idem
-  sh run.sh --out /caminho     outra pasta de saida
-  sh run.sh --help             todas as opcoes
+  and read the result from the SD card.
+  sh run.sh --passive          only collect the current state, no mode switch
+  sh run.sh --no-wait          exit immediately at the end
+  sh run.sh --wait 0           same
+  sh run.sh --out /path        another output folder
+  sh run.sh --help             all options
 
-LIMITES
-- O R36S nao consegue ver o outro lado do cabo: o log cobre o lado do
-  dispositivo. A checklist do PC e necessaria para fechar o diagnostico.
-- O app nao altera kernel, DT ou arquivos do sistema; so le e chama
-  usb-mode.sh (via doas) para alternar o modo USB.
-- Se nao houver VBUS (usb_online=0 em todos os snapshots), use cabo de dados
-  USB-A para USB-C na porta OTG; cabo USB-C para USB-C costuma nao funcionar
-  no GA36-MB/R36S.
-- Se aparecer MUSB_MODO_HOST, o controlador OTG subiu em modo host (no A33
-  falta no DT configurar PH8 com bias-pull-up); nao e falha de cabo e o
-  MTP/rede nao anexa enquanto o MUSB ficar em modo host.
-- REDE_OK exige usb0 com carrier, IP 192.168.36.1, udhcpd e dropbear (porta
-  22), como no goodluckOS atual; confira o driver NCM no PC se o link nao
-  subir (REDE_SEM_CARRIER).
-- Se o teste for interrompido no meio, confira System Settings > USB e
-  reaplique o modo desejado.
+LIMITS
+- The R36S cannot see the other side of the cable: the log covers the device
+  side. The PC checklist is needed to close the diagnosis.
+- The app does not change the kernel, DT or system files; it only reads and
+  calls usb-mode.sh (via doas) to switch the USB mode.
+- If there is no VBUS (usb_online=0 in every snapshot), use a USB-A to USB-C
+  data cable on the OTG port; a USB-C to USB-C cable often does not work on
+  GA36-MB/R36S.
+- If MUSB_MODO_HOST appears, the OTG controller stayed stuck in host mode
+  (on A33 the DT lacks PH8 configured with bias-pull-up); it is not a cable
+  failure, and MTP/network never attach while MUSB is in host mode.
+- REDE_OK requires usb0 with carrier, IP 192.168.36.1, udhcpd and dropbear
+  (port 22), as in the current goodluckOS; check the NCM driver on the PC if
+  the link does not come up (REDE_SEM_CARRIER).
+- If the test is interrupted midway, check System Settings > USB and re-apply
+  the desired mode.
 
-Licenca: GPL-2.0-only (veja LICENSE).
+License: GPL-2.0-only (see LICENSE).

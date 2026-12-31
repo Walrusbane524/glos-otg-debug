@@ -290,8 +290,8 @@ if [ "$MUSB_HOST_SEEN" = 1 ] && [ "$ANY_OK" = 0 ] && [ "$UDC_ABSENT" = 0 ]; then
         _hme_en="$_hme_en The kernel log line is quoted in the Environment section."
     fi
     add_finding MUSB_MODO_HOST P1 \
-        "O controlador OTG (MUSB) subiu em modo host, nao como periferico: o log tem 'MUSB HDRC host driver' ou 'VBUS_ERROR in a_wait_vrise' e o UDC ficou 'not attached'. Nesse papel o gadget MTP/rede nunca anexa, mesmo com VBUS presente.$_hme_pt" \
-        "The OTG controller (MUSB) came up in host mode, not peripheral: the log shows 'MUSB HDRC host driver' or 'VBUS_ERROR in a_wait_vrise' and the UDC stayed 'not attached'. In this role the MTP/network gadget never attaches, even with VBUS present.$_hme_en"
+        "O controlador OTG (MUSB) ficou preso em modo host, nao como periferico: o log tem 'VBUS_ERROR in a_wait_vrise' e o UDC ficou 'not attached'. Nesse papel o gadget MTP/rede nunca anexa, mesmo com VBUS presente.$_hme_pt" \
+        "The OTG controller (MUSB) stayed stuck in host mode, not peripheral: the log shows 'VBUS_ERROR in a_wait_vrise' and the UDC stayed 'not attached'. In this role the MTP/network gadget never attaches, even with VBUS present.$_hme_en"
     HAS_HOST_MODE=1
 fi
 

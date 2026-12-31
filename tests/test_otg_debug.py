@@ -146,6 +146,7 @@ exit 0
         self.tool("lsmod", "echo 'Module                  Size  Used by'\nexit 0\n")
         self.tool("doas", "exit 1\n")
         write(r, "test/dmesg",
+              "[    0.80] musb-hdrc musb-hdrc.1.auto: MUSB HDRC host driver\n"
               "[    0.81] usbcore: registered new interface driver musb-hdrc\n")
         write(r, "test/ps", "")
         write(r, "test/netstat", "Active Internet connections (only servers)\n")
@@ -428,6 +429,7 @@ class OtgDebugTests(unittest.TestCase):
             self.assertIn("SEM_VBUS", head)
             self.assertNotIn("VBUS_SEM_ENUMERACAO", head)
             self.assertNotIn("MTP_NAO_ENUMERA", head)
+            self.assertNotIn("MUSB_MODO_HOST", head)
             self.assertIn("NAO_ENUMERADO", head)
             self.assertIn("No snapshot saw PC VBUS", env.issue())
 
@@ -440,6 +442,18 @@ class OtgDebugTests(unittest.TestCase):
             self.assertIn("VBUS_SEM_ENUMERACAO", head)
             self.assertNotIn("SEM_VBUS", head)
             self.assertIn("never reached 'configured'", env.issue())
+
+    def test_host_driver_line_alone_is_not_host_mode(self):
+        # O driver host do MUSB e registrado tambem no dual-role saudavel; sem
+        # VBUS_ERROR in a_wait_vrise nao pode acusar MUSB_MODO_HOST.
+        for env in self.each_flavor():
+            write(env.root, "sys/class/udc/musb-hdrc.1.auto/state", "not attached\n")
+            res = env.run(["--passive"])
+            self.assertEqual(res.returncode, 0, res.stdout)
+            head = env.findings()
+            self.assertNotIn("MUSB_MODO_HOST", head)
+            self.assertIn("VBUS_SEM_ENUMERACAO", head)
+            self.assertIn("MUSB HDRC host driver", env.latest())
 
     def test_serial_fallback(self):
         for env in self.each_flavor():
@@ -483,7 +497,7 @@ class OtgDebugTests(unittest.TestCase):
             latest = env.latest()
             self.assertIn("MUSB HDRC host driver", latest)
             issue = env.issue()
-            self.assertIn("The OTG controller (MUSB) came up in host mode", issue)
+            self.assertIn("The OTG controller (MUSB) stayed stuck in host mode", issue)
             self.assertIn("PH8", issue)
             self.assertIn("ga36mb-a33.dtsi", issue)
             self.assertIn("MUSB host-mode evidence in kernel log", issue)

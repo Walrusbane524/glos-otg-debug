@@ -24,7 +24,7 @@ def main():
         "app/glos-otg-debug/app.puppy": extract(
             "app/glos-otg-debug/app.puppy", r'^VERSION=([^\s]+)$', "VERSION"),
         "README.md": extract(
-            "README.md", r"Versão atual: \*\*([^*]+)\*\*", "Versao atual"),
+            "README.md", r"Current version: \*\*([^*]+)\*\*", "current version"),
         "CHANGELOG.md": extract(
             "CHANGELOG.md", r"^## ([0-9]+\.[0-9]+\.[0-9]+) ", "titulo da versao"),
     }

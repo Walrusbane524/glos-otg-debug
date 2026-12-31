@@ -1,57 +1,76 @@
 # Changelog
 
+## 1.0.3 - 2026-12-31
+
+- Fix potential false positive for `MUSB_MODO_HOST`: the
+  `MUSB HDRC host driver` line also appears at boot on a healthy device
+  (MUSB dual-role); the decisive evidence is now
+  `VBUS_ERROR in a_wait_vrise` (with UDC `not attached` and no OK snapshot).
+- Validation on a physical R36S GA36-MB A33 after the DTS patch
+  (`PH8` as `gpio_in` + `bias-pull-up`) and the new boot image: the 1.0.2 log
+  shows `MTP_OK` in both MTP snapshots, `REDE_OK` in network mode (usb0 with
+  carrier=1, 192.168.36.1, udhcpd/udhcpc/dropbear) and UDC `configured`; SSH
+  authenticated over the USB network and the owner confirmed MTP and SSH work.
+- New test scenario (21 total): `MUSB HDRC host driver` in dmesg without
+  `VBUS_ERROR in a_wait_vrise` does not report `MUSB_MODO_HOST`; the harness
+  default dmesg now includes the host driver line, as in the real kernel.
+- Documentation translated to English (`README.md`, `LEIA-ME.txt`,
+  `CHANGELOG.md`, `REVISAO.md`).
+
 ## 1.0.2 - 2026-12-31
 
-- Novo diagnostico `MUSB_MODO_HOST` (P1): detecta pelo log do kernel
-  (`MUSB HDRC host driver` / `VBUS_ERROR in a_wait_vrise`) que o controlador
-  OTG subiu em modo host. Nesse estado o UDC fica `not attached` e o gadget
-  MTP/rede nunca anexa, mesmo com VBUS presente. O relatorio indica a causa
-  provavel no GA36-MB A33: falta no DT (`ga36mb-a33.dtsi`) configurar PH8
-  (`usb0_id_det-gpios`) como `gpio_in` com `bias-pull-up`, como existe no
-  `ga36mb-a23.dtsi`; o `issue.md` inclui a evidencia do log.
-- Diagnosticado no segundo log real (R36S GA36-MB A33, app 1.0.1): VBUS
-  presente (`online=1 present=1`) e bateria carregando, mas MUSB em modo host
-  desde o boot, UDC `not attached` e fallback serial-only apos 15 s. O teste
-  ativo `mtp -> network -> mtp` funcionou (`rc=0`); nao e falha de cabo.
-- Corrige o registro da 1.0.1: o primeiro log real tambem mostrava MUSB em
-  modo host (`MUSB HDRC host driver` e `VBUS_ERROR in a_wait_vrise`), nao
+- New diagnostic `MUSB_MODO_HOST` (P1): detects from the kernel log
+  (`MUSB HDRC host driver` / `VBUS_ERROR in a_wait_vrise`) that the OTG
+  controller came up in host mode. In that state the UDC stays `not attached`
+  and the MTP/network gadget never attaches, even with VBUS present. The report
+  points to the likely cause on GA36-MB A33: the DT (`ga36mb-a33.dtsi`) lacks
+  PH8 (`usb0_id_det-gpios`) configured as `gpio_in` with `bias-pull-up`, as
+  exists in `ga36mb-a23.dtsi`; `issue.md` includes the log evidence.
+- Diagnosed from the second real log (R36S GA36-MB A33, app 1.0.1): VBUS
+  present (`online=1 present=1`) and battery charging, but MUSB in host mode
+  since boot, UDC `not attached` and serial-only fallback after 15 s. The
+  active switch `mtp -> network -> mtp` worked (`rc=0`); it is not a cable
+  failure.
+- Corrects the 1.0.1 record: the first real log also showed MUSB in host mode
+  (`MUSB HDRC host driver` and `VBUS_ERROR in a_wait_vrise`), not
   `b_idle`/`SessEnd`.
-- Tres novos cenarios de teste (20 no total): MUSB host com VBUS, MUSB host
-  com fallback serial (causa raiz antes do fallback) e texto de modelo nao fixo
-  no A33 (A23 nao recebe atribuicao errada ao A33); deteccao de MUSB host no
-  log inteiro (nao so na cauda) e case-insensitive.
+- Three new test scenarios (20 total): MUSB host with VBUS, MUSB host with
+  serial fallback (root cause before the fallback), and model text not
+  hardcoded to A33 (A23 does not get the A33 attribution); MUSB host detection
+  scans the whole log (not just the tail) and is case-insensitive.
 
 ## 1.0.1 - 2026-12-31
 
-- Corrige falso positivo `FUNCTIONFS_INCOMPLETO` quando o app roda como
-  `player`: o FunctionFS e montado por root em modo `0500`, entao os endpoints
-  `/dev/ffs-mtp/ep*` nao sao visiveis ao usuario. O app registra
-  `ffs_visible=0` e passa a validar apenas mount, `umtprd` e UDC nesse caso.
-- `SEM_VBUS` agora orienta a usar cabo USB-A para USB-C de dados no
-  GA36-MB/R36S, onde cabo USB-C para USB-C costuma nao entregar VBUS.
-- Novo cenario de teste com `/dev/ffs-mtp` sem permissao (17 cenarios).
-- Diagnosticado em log real de R36S A33: sem VBUS, UDC `not attached`, MUSB em
-  modo host (`MUSB HDRC host driver`, `VBUS_ERROR in a_wait_vrise`);
-  `umtprd`, script MTP, `udhcpd` e `dropbear` presentes.
+- Fix false positive `FUNCTIONFS_INCOMPLETO` when the app runs as `player`:
+  FunctionFS is mounted by root with mode `0500`, so the endpoints
+  `/dev/ffs-mtp/ep*` are not visible to the user. The app records
+  `ffs_visible=0` and validates only the mount, `umtprd` and the UDC in that
+  case.
+- `SEM_VBUS` now tells the user to use a USB-A to USB-C data cable on
+  GA36-MB/R36S, where a USB-C to USB-C cable often delivers no VBUS.
+- New test scenario with `/dev/ffs-mtp` without permission (17 scenarios).
+- Diagnosed from a real R36S A33 log: no VBUS, UDC `not attached`, MUSB in
+  host mode (`MUSB HDRC host driver`, `VBUS_ERROR in a_wait_vrise`);
+  `umtprd`, MTP script, `udhcpd` and `dropbear` present.
 
 ## 1.0.0 - 2026-12-31
 
-- Primeira versão do **OTG Debug** para goodluckOS/R36S (GA36-MB), instalável
-  pelo App Installer.
-- Coleta somente-leitura do caminho OTG: device tree/PMIC, reguladores,
+- First version of **OTG Debug** for goodluckOS/R36S (GA36-MB), installable
+  through the App Installer.
+- Read-only collection of the OTG path: device tree/PMIC, regulators,
   `power_supply`, UDC, gadget configfs, FunctionFS/umtprd, `usb0`, `udhcpd`,
-  Dropbear, scripts do goodluckOS e logs (`/tmp/usb-gadget.log`,
-  `/tmp/umtprd.log`, `/var/log/messages`, `dmesg` quando permitido).
-- Teste ativo dos dois modos com `doas usb-mode.sh`, com watchdog POSIX,
-  snapshots antes/depois e restauração do modo inicial (inclusive em
-  `INT/TERM/HUP`, com melhor esforço).
-- Diagnóstico priorizado em português (P1/P2/P3), com hipóteses para VBUS,
-  enumeração, UDC ausente, fallback serial, daemons e serviços de rede.
-- Relatórios em `HOME/glos-otg-debug/`: `latest.txt`, `issue.md` em inglês e
-  histórico dos últimos 20 logs; nenhum envio de rede.
-- Pacote `glos-otg-debug.zip` validado pelas regras e pelo leitor real do App
-  Installer do goodluckOS (commit `078c829`).
-- Após revisão independente: diagnóstico de `usb0` sem carrier
-  (`REDE_SEM_CARRIER`, P2), seleção mais estrita de `usb_online` com múltiplos
-  `power_supply`, fallback de saída fora da pasta do app, aviso de que o teste
-  ativo derruba SSH/console serial USB e textos de tempo/`REDE_OK` corrigidos.
+  Dropbear, goodluckOS scripts and logs (`/tmp/usb-gadget.log`,
+  `/tmp/umtprd.log`, `/var/log/messages`, `dmesg` when permitted).
+- Active test of both modes with `doas usb-mode.sh`, with a POSIX watchdog,
+  before/after snapshots and restore of the initial mode (including
+  best-effort on `INT/TERM/HUP`).
+- Prioritized diagnostic in Portuguese (P1/P2/P3), with hypotheses for VBUS,
+  enumeration, missing UDC, serial fallback, daemons and network services.
+- Reports in `HOME/glos-otg-debug/`: `latest.txt`, English `issue.md` and a
+  history of the last 20 logs; nothing is sent over the network.
+- `glos-otg-debug.zip` package validated by the rules and the real goodluckOS
+  App Installer reader (commit `078c829`).
+- After independent review: `usb0` without carrier diagnostic
+  (`REDE_SEM_CARRIER`, P2), stricter selection of `usb_online` with multiple
+  `power_supply` entries, output fallback outside the app folder, warning that
+  the active test drops SSH/USB serial console, and timing/`REDE_OK` text fixes.
