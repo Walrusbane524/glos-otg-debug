@@ -205,9 +205,9 @@ Sem achados bloqueantes (0 P1); 1 P2 + 3 P3 tratados:
 
 ## Não verificado em hardware real (pendência explícita)
 
-- Validação da 1.0.2 no R36S físico: instalar/atualizar pelo App Installer e
-  confirmar que o relatório aponta `MUSB_MODO_HOST` (P1) no aparelho com VBUS,
-  antes do fallback serial.
+- Validação da 1.0.2 no R36S físico: o diagnóstico foi confirmado no terceiro
+  log (2026-12-31), que apontou `MUSB_MODO_HOST` (P1) com VBUS presente e o
+  fallback como consequência. Falta a validação após o patch do DTS.
 - Aplicar a correção do DTS do A33 (PH8 com `bias-pull-up`) no goodluckOS,
   gerar nova imagem/DTB e rodar a 1.0.2 no R36S: o MUSB deve subir como
   periférico, o UDC chegar a `configured` e o MTP/rede enumerar no PC.
@@ -239,3 +239,13 @@ MUSB em modo host (`MUSB HDRC host driver`, `VBUS_ERROR in a_wait_vrise`) e UDC
 provável: PH8 (`usb0_id_det`) sem `bias-pull-up` no DTS do A33. Próximo passo:
 corrigir o DTS no goodluckOS, testar a 1.0.2 no aparelho e confirmar a
 enumeração.
+
+Recebido em 2026-12-31 (1.0.2, antes do patch do DTS): o R36S GA36-MB A33
+rodou a 1.0.2 e o relatório apontou `MUSB_MODO_HOST` como primeiro P1, com a
+evidência `[2.731603] musb-hdrc musb-hdrc.2.auto: MUSB HDRC host driver` e a
+causa provável no PH8/`ga36mb-a33.dtsi`; os três snapshots ficaram
+`NAO_ENUMERADO` com a nota "MUSB em modo host (ID/PH8)", `vbus=1`, e
+`MTP_FALLBACK_SERIAL` apareceu como consequência. A troca ativa
+`mtp -> network -> mtp` retornou `rc=0`. O app 1.0.2 se comportou como
+esperado; falta agora aplicar o patch no DTS do A33, reconstruir o boot image
+e confirmar a enumeração.
