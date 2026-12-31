@@ -17,6 +17,7 @@ test-zip: package
 	$(PYTHON) tests/app_zip_test.py $(UPDATE_ZIP)
 	$(PYTHON) tests/update_zip_test.py
 	$(PYTHON) tests/app_installer_real_test.py $(if $(INSTALLER_SRC),--source "$(INSTALLER_SRC)",) $(ZIP)
+	$(PYTHON) tests/app_installer_real_test.py $(if $(INSTALLER_SRC),--source "$(INSTALLER_SRC)",) $(UPDATE_ZIP)
 
 check-syntax:
 	@for f in app/glos-otg-debug/*.sh; do \

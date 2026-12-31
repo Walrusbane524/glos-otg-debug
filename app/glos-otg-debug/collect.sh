@@ -440,7 +440,7 @@ EP0=0; EP1=0; EP2=0; EP3=0
 # nao ausentes (o mount e o umtprd continuam validos).
 FFS_VISIBLE=1
 if [ "$FFS_MOUNTED" = 1 ]; then
-    if [ ! -r "$(rp /dev/ffs-mtp)" ] || [ ! -x "$(rp /dev/ffs-mtp)" ]; then
+    if [ ! -x "$(rp /dev/ffs-mtp)" ]; then
         FFS_VISIBLE=0
     fi
 fi

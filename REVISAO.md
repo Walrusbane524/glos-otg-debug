@@ -23,11 +23,13 @@ Pacotes em `dist/` (não versionados):
   instalação existente) e `.sha256`.
 
 SHA-256 dos dois zips (idênticos):
-`bac6d2243490b30b8dc10fa6706b35ff6711f84c53b4589271c30f39244ac2cb`.
+`cca88f853a879d7e97402afd8212152b15021c374e9b4effc77a90ea3e7801dd`.
 Os dois passam nas regras do App Installer do goodluckOS (commit fixado
-`078c829924f59c08a37246c48005c432fcc035b1`). Não há binário separado: o app é
-somente shell/arquivos de texto; `LICENSE` (GPL-2.0-only) vai na raiz do repo,
-dentro do zip e como anexo da release.
+`078c829924f59c08a37246c48005c432fcc035b1`), inclusive no leitor C++ real.
+O zip é reproduzível: `scripts/package.sh` fixa mtime (2026-12-31 00:00 UTC) e
+ordem dos arquivos, então builds repetidos geram o mesmo SHA-256. Não há
+binário separado: o app é somente shell/arquivos de texto; `LICENSE`
+(GPL-2.0-only) vai na raiz do repo, dentro do zip e como anexo da release.
 
 ## Versão 1.0.1 (correção a partir do primeiro log em R36S físico)
 
@@ -54,9 +56,11 @@ Correções da 1.0.1:
 - `SEM_VBUS` agora orienta usar cabo USB-A para USB-C de dados no GA36-MB/R36S
   (cabo USB-C para USB-C costuma não entregar VBUS nessa placa; relatos nos
   issues #128 e #160 do goodluckOS), além de conferir cabo/porta/PC.
-- `package.sh` gera também `update.zip` + `.sha256`; `update_zip_test.py`
-  valida que não há `data/` no pacote, que extrair sobre uma instalação
-  existente preserva `data/` e que a versão instalada passa a ser 1.0.1.
+- `package.sh` gera também `update.zip` + `.sha256` (mesmo conteúdo, sem
+  `data/`; a preservação de dados vem da extração não-destrutiva);
+  `update_zip_test.py` valida que não há `data/` no pacote, que extrair sobre
+  uma instalação existente preserva `data/`, que o pacote contém a versão do
+  repositório (`VERSION`/`APP_VERSION` = 1.0.1) e que `run.sh --help` funciona.
 - Novo cenário de teste com `/dev/ffs-mtp` sem permissão (17 cenários).
 
 ## Verificações executadas (evidência local)
@@ -72,8 +76,10 @@ Correções da 1.0.1:
     para `glos-otg-debug.zip` e `update.zip`;
   - `tests/update_zip_test.py`: atualização sobre instalação com `data/`
     preservado e versão 1.0.1: ok;
-  - `tests/app_installer_real_test.py`: leitor C++ real aceitou o pacote e
-    recusou cópia com CRC corrompido: ok.
+  - `tests/app_installer_real_test.py`: leitor C++ real aceitou
+    `glos-otg-debug.zip` e `update.zip` e recusou cópia com CRC corrompido: ok;
+  - `scripts/package.sh` rodado duas vezes gerou o mesmo SHA-256 (zip
+    reproduzível).
 - Conferido no código do goodluckOS (clone raso da `main` em 2026-12-31) que
   `CONFIG_TIMEOUT` do BusyBox está desligado; por isso o watchdog de `run_t`
   não usa `timeout` externo. Também conferido que `CONFIG_IP`, `NETSTAT`, `PS`,
@@ -96,10 +102,17 @@ estrita de `usb_online` (`type=USB`), distinção de `support_usb_mode` ausente,
 fallback de saída fora da pasta do app, `REDE_SEM_CARRIER` P2 e uso de
 `udhcpc` no texto.
 
-### 1.0.1
+### 1.0.1 (concluída em 2026-12-31)
 
-Revisão independente do diff da 1.0.1 solicitada ao Seer antes da publicação
-da release; resultado registrado após o retorno.
+Sem achados bloqueantes (0 P1, 0 P2); 5 P3 menores. Tratamento:
+
+| Sev | Achado | Tratamento |
+|---|---|---|
+| P3 | `ffs_visible` exigia `-r` e `-x`; para `-e` nos endpoints basta `-x` (busca) | `collect.sh` agora usa apenas `-x` no diretório FunctionFS; um diretório pesquisável mas não listável continua verificável |
+| P3 | Como `player` no mount `0500`, `FUNCTIONFS_INCOMPLETO` só é alcançável como root | Limitação inerente documentada no `README.md`, `LEIA-ME.txt` e `REVISAO.md`; troca evita o falso P1 |
+| P3 | `update.zip` é cópia byte-a-byte do zip de instalação | Aceito pelo requisito ("mesmo conteúdo, sem `data/`"); `update_zip_test.py` valida a extração preservando `data/`, e o leitor real é rodado nos dois pacotes |
+| P3 | `update_zip_test.py` lia a versão do próprio zip (tautológico) | Agora compara `VERSION`/`APP_VERSION` do zip com `app/glos-otg-debug/app.puppy` do repositório (1.0.1) e `check_version.py` segue validando os 4 arquivos |
+| P3 | SHA do zip não era reproduzível (mtime embutido pelo `zip -r`) | `package.sh` fixa mtime e ordem dos arquivos; dois builds produziram o mesmo SHA-256 (`cca88f85...`) |
 
 ## Não verificado em hardware real (pendência explícita)
 

@@ -26,7 +26,15 @@ chmod 644 "$DEST/app.puppy" "$DEST/icon.png" "$DEST/LICENSE" "$DEST/LEIA-ME.txt"
 
 mkdir -p dist
 rm -f "$ZIP" "$ZIP.sha256" dist/update.zip dist/update.zip.sha256
-( cd "$TMP" && zip -q -r -X "$ROOT/$ZIP" glos-otg-debug )
+# Timestamps e ordem fixos para o zip ser reproduzivel entre builds.
+TZ=UTC find "$DEST" -exec touch -t 202612310000 {} +
+{
+    printf '%s\n' glos-otg-debug/
+    for f in app.puppy LICENSE README.md LEIA-ME.txt analyze.sh collect.sh icon.png issue.sh run.sh; do
+        printf 'glos-otg-debug/%s\n' "$f"
+    done
+} > "$TMP/.filelist"
+( cd "$TMP" && zip -q -X "$ROOT/$ZIP" -@ < "$TMP/.filelist" )
 # update.zip tem o mesmo conteudo (nunca inclui data/) e e seguro para extrair
 # sobre uma instalacao existente, preservando arquivos locais como data/.
 cp "$ZIP" dist/update.zip

@@ -33,6 +33,15 @@ def main():
         need("glos-otg-debug/app.puppy" in names, "update.zip sem app.puppy")
         app_puppy = zf.read("glos-otg-debug/app.puppy").decode("utf-8")
         version = re.search(r"^VERSION=(.+)$", app_puppy, re.MULTILINE).group(1).strip()
+        expected = re.search(
+            r"^VERSION=(.+)$",
+            (ROOT / "app" / "glos-otg-debug" / "app.puppy").read_text(encoding="utf-8"),
+            re.MULTILINE).group(1).strip()
+        need(version == expected,
+             "update.zip tem versao %s, repositorio espera %s" % (version, expected))
+        run_sh = zf.read("glos-otg-debug/run.sh").decode("utf-8")
+        need(('APP_VERSION="%s"' % expected) in run_sh,
+             "update.zip nao tem run.sh na versao %s" % expected)
         with tempfile.TemporaryDirectory(prefix="otg-update-") as td:
             base = pathlib.Path(td)
             apps = base / "HOME" / "apps"
