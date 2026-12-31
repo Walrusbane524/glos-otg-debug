@@ -122,7 +122,9 @@ for _snap in "$SNAPS"/*; do
         elif [ "$_udc_state" != configured ]; then
             _status=NAO_ENUMERADO
             _notes="udc_state=${_udc_state:-?} vbus=${_online:--}"
-            [ "$_musb_host" = 1 ] && _notes="$_notes; MUSB em modo host (ID/PH8)"
+            if [ "$_musb_host" = 1 ] && [ "$_udc_state" = "not attached" ]; then
+                _notes="$_notes; MUSB em modo host (ID/PH8)"
+            fi
         else
             _status=MTP_OK
             if [ "$_ffs_visible" = 0 ]; then
@@ -139,7 +141,9 @@ for _snap in "$SNAPS"/*; do
         elif [ "$_udc_state" != configured ]; then
             _status=NAO_ENUMERADO
             _notes="udc_state=${_udc_state:-?} vbus=${_online:--}"
-            [ "$_musb_host" = 1 ] && _notes="$_notes; MUSB em modo host (ID/PH8)"
+            if [ "$_musb_host" = 1 ] && [ "$_udc_state" = "not attached" ]; then
+                _notes="$_notes; MUSB em modo host (ID/PH8)"
+            fi
         elif [ "$_usb0" != 1 ]; then
             _status=USB0_AUSENTE
             _notes="gadget NCM configurado, mas /sys/class/net/usb0 nao existe"
@@ -196,6 +200,8 @@ REAPPLY_REDE=0
 DMESG_PROBE=""
 FIRST_UDC_SNAP=""
 MUSB_HOST_SEEN=0
+MUSB_HOST_NOT_ATTACHED=0
+ANY_UDC_ATTACHED=0
 MUSB_HOST_EV=""
 MODEL_SEEN=""
 COMPAT_SEEN=""
@@ -210,9 +216,16 @@ for _snap in "$SNAPS"/*; do
     _online=$(getf "$_f" usb_online)
     [ -n "$MODEL_SEEN" ] || MODEL_SEEN=$(getf "$_f" model)
     [ -n "$COMPAT_SEEN" ] || COMPAT_SEEN=$(getf "$_f" compatible)
+    _ust=$(getf "$_f" udc_state)
+    case "$_ust" in
+        configured|attached) ANY_UDC_ATTACHED=1 ;;
+    esac
     if [ "$(getf "$_f" musb_host_log)" = 1 ]; then
         MUSB_HOST_SEEN=1
-        [ -n "$MUSB_HOST_EV" ] || MUSB_HOST_EV=$(getf "$_f" musb_host_evidence)
+        if [ "$_ust" = "not attached" ]; then
+            MUSB_HOST_NOT_ATTACHED=1
+            [ -n "$MUSB_HOST_EV" ] || MUSB_HOST_EV=$(getf "$_f" musb_host_evidence)
+        fi
     fi
     case "$_st" in
         SISTEMA_ANTIGO) OLD=1 ;;
@@ -271,7 +284,8 @@ if [ "$ANY_ONLINE" = 0 ]; then
 fi
 
 HAS_HOST_MODE=0
-if [ "$MUSB_HOST_SEEN" = 1 ] && [ "$ANY_OK" = 0 ] && [ "$UDC_ABSENT" = 0 ]; then
+if [ "$MUSB_HOST_SEEN" = 1 ] && [ "$MUSB_HOST_NOT_ATTACHED" = 1 ] && \
+   [ "$ANY_UDC_ATTACHED" = 0 ] && [ "$ANY_OK" = 0 ] && [ "$UDC_ABSENT" = 0 ]; then
     _hme_pt=""
     _hme_en=""
     _board_id=$(printf '%s %s' "$COMPAT_SEEN" "$MODEL_SEEN" | tr 'A-Z' 'a-z')

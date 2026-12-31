@@ -455,6 +455,46 @@ class OtgDebugTests(unittest.TestCase):
             self.assertIn("VBUS_SEM_ENUMERACAO", head)
             self.assertIn("MUSB HDRC host driver", env.latest())
 
+    def test_vbus_error_with_configured_udc_is_not_host_mode(self):
+        # VBUS_ERROR no log nao basta para culpar modo host quando o UDC chegou
+        # a configured; a falha real (umtprd parado) deve ser o diagnostico.
+        for env in self.each_flavor():
+            rm(env.root, "proc/202")
+            self._set_musb_host_log(env)
+            res = env.run(["--passive"])
+            self.assertEqual(res.returncode, 0, res.stdout)
+            head = env.findings()
+            self.assertNotIn("MUSB_MODO_HOST", head)
+            self.assertNotIn("MUSB em modo host", head)
+            self.assertIn("UMTPRD_PARADO", head)
+            self.assertIn("udc=configured", head)
+            self.assertNotIn("MUSB host-mode evidence", env.issue())
+
+    def test_messages_host_driver_line_alone_is_not_host_mode(self):
+        # /var/log/messages tambem pode ter so a linha do driver host no boot.
+        for env in self.each_flavor():
+            write(env.root, "sys/class/udc/musb-hdrc.1.auto/state", "not attached\n")
+            write(env.root, "var/log/messages",
+                  "Jan  1 00:00:01 r36s kernel: musb-hdrc musb-hdrc.1.auto: MUSB HDRC host driver\n")
+            res = env.run(["--passive"])
+            self.assertEqual(res.returncode, 0, res.stdout)
+            head = env.findings()
+            self.assertNotIn("MUSB_MODO_HOST", head)
+            self.assertIn("VBUS_SEM_ENUMERACAO", head)
+
+    def test_vbus_error_only_in_messages_is_host_mode(self):
+        for env in self.each_flavor():
+            write(env.root, "sys/class/udc/musb-hdrc.1.auto/state", "not attached\n")
+            write(env.root, "var/log/messages",
+                  "Jan  1 00:00:01 r36s kernel: musb-hdrc musb-hdrc.1.auto: MUSB HDRC host driver\n"
+                  "Jan  1 00:00:05 r36s kernel: musb-hdrc musb-hdrc.1.auto: VBUS_ERROR in a_wait_vrise (81, <SessEnd), retry #1, port1 00000100\n")
+            res = env.run(["--passive"])
+            self.assertEqual(res.returncode, 0, res.stdout)
+            head = env.findings()
+            self.assertIn("MUSB_MODO_HOST", head)
+            self.assertIn("MUSB host-mode evidence in kernel log", env.issue())
+            self.assertIn("VBUS_ERROR in a_wait_vrise", env.issue())
+
     def test_serial_fallback(self):
         for env in self.each_flavor():
             rm(env.root, "sys/kernel/config/usb_gadget/g1/configs/c.1/ffs.mtp")

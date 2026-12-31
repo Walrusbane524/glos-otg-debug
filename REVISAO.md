@@ -22,7 +22,7 @@ Packages in `dist/` (not versioned):
 - `update.zip` (same contents, no `data/`, safe to extract over an existing
   install) and `.sha256`.
 
-SHA-256 of both zips (identical): `7c58f6b9fda780e1fe12834c8b7987c54f5833a32be4b4e41e816d05866f5784`.
+SHA-256 of both zips (identical): `21bcf4d5fd990b4aebb3e5a0c4b042e1b4a0ed6923f10c1294cff1ea074a58c9`.
 Both pass the goodluckOS App Installer rules (pinned commit
 `078c829924f59c08a37246c48005c432fcc035b1`), including the real C++ reader.
 The zip is reproducible: `scripts/package.sh` fixes mtime (2026-12-31 00:00
@@ -61,11 +61,20 @@ Changes in 1.0.3:
   `VBUS_ERROR in a_wait_vrise` (no longer the host driver line), keeping
   `grep -Eiq` over the whole file.
 - `analyze.sh`: `MUSB_MODO_HOST` text updated to "stayed stuck in host mode"
-  with `VBUS_ERROR in a_wait_vrise` + UDC `not attached` as evidence.
-- Tests (21 total): harness default dmesg now includes `MUSB HDRC host driver`
-  as in the real kernel; new scenario ensures the host driver alone does not
-  report `MUSB_MODO_HOST` (falls back to `VBUS_SEM_ENUMERACAO`); `test_no_vbus`
-  also ensures `MUSB_MODO_HOST` is absent.
+  and the rule now requires `VBUS_ERROR in a_wait_vrise` **with UDC
+  `not attached`**, no OK snapshot and no snapshot with UDC
+  `configured`/`attached`. If the UDC reached `configured`, the service
+  failure (e.g. `UMTPRD_PARADO`) is reported without the host attribution; the
+  "MUSB em modo host (ID/PH8)" note only appears when UDC is `not attached`.
+- `issue.sh`: host-mode evidence is printed only when the `MUSB_MODO_HOST`
+  finding exists; fallback text lists only `VBUS_ERROR in a_wait_vrise`.
+- Tests (24 total): harness default dmesg now includes `MUSB HDRC host driver`
+  as in the real kernel; new scenarios ensure the host driver alone (in dmesg
+  or `/var/log/messages`) does not report `MUSB_MODO_HOST`,
+  `VBUS_ERROR` only in `/var/log/messages` does report it, and
+  `VBUS_ERROR` with UDC `configured` + umtprd stopped reports
+  `UMTPRD_PARADO`, not `MUSB_MODO_HOST`; `test_no_vbus` also ensures
+  `MUSB_MODO_HOST` is absent.
 - Version/docs/CHANGELOG updated to 1.0.3 and documentation translated to
   English (`README.md`, `LEIA-ME.txt`, `CHANGELOG.md`, `REVISAO.md`).
 
@@ -188,12 +197,14 @@ Fixes in 1.0.1:
 - `make verify-all` (1.0.3):
   - `dash -n` + `busybox sh -n` on the four scripts: ok;
   - `tests/check_version.py`: version 1.0.3 consistent in 4 files;
-  - `tests/test_otg_debug.py`: 21 scenarios in a simulated sysroot, in
+  - `tests/test_otg_debug.py`: 24 scenarios in a simulated sysroot, in
     `dash` and BusyBox variants, all ok; includes MUSB stuck in host
     (`VBUS_ERROR in a_wait_vrise`, with VBUS, with serial fallback and on an
-    A23 board), `MUSB HDRC host driver` without `VBUS_ERROR` not being host,
-    missing UDC, missing VBUS, `usb0` without carrier, fake `power_supply`
-    with "usb" in the name and FunctionFS without permission for `player`;
+    A23 board), `MUSB HDRC host driver` without `VBUS_ERROR` not being host
+    (dmesg and `/var/log/messages`), `VBUS_ERROR` only in `/var/log/messages`,
+    `VBUS_ERROR` with UDC `configured` + umtprd stopped not being host, missing
+    UDC, missing VBUS, `usb0` without carrier, fake `power_supply` with "usb"
+    in the name and FunctionFS without permission for `player`;
   - `tests/app_zip_test.py`: strict rules, CRC, contents identical to the
     repository, permissions, 48x48 icon, simulated install, `--help`: ok for
     `glos-otg-debug.zip` and `update.zip`;
@@ -202,7 +213,7 @@ Fixes in 1.0.1:
   - `tests/app_installer_real_test.py`: real C++ reader accepted
     `glos-otg-debug.zip` and `update.zip` and rejected a corrupted-CRC copy: ok;
   - `scripts/package.sh`: reproducible zips; identical SHA-256
-    `7c58f6b9fda780e1fe12834c8b7987c54f5833a32be4b4e41e816d05866f5784`.
+    `21bcf4d5fd990b4aebb3e5a0c4b042e1b4a0ed6923f10c1294cff1ea074a58c9`.
 - Checked in the goodluckOS code (shallow clone of `main` on 2026-12-31) that
   BusyBox `CONFIG_TIMEOUT` is disabled; that is why the `run.sh` watchdog does
   not use external `timeout`. Also checked that `CONFIG_IP`, `NETSTAT`, `PS`,
@@ -247,6 +258,16 @@ No blocking findings (0 P1); 1 P2 + 3 P3 handled:
 | P3 | `musb_host_log` detection only looked at the tail (100 lines of `/var/log/messages`, 120 of filtered dmesg); the boot line could leave the ring | `collect.sh` uses `grep -Eiq` on the whole `/var/log/messages` and the full dmesg (before filtering) for the flag and evidence. |
 | P3 | `issue.sh` printed raw evidence with `<SessEnd>` in the EN finding line, where Markdown can swallow `<...>` as a tag | The EN finding now refers to the Environment section (which already backticks the evidence); new test verifies the `[P1] MUSB_MODO_HOST` line does not contain `<SessEnd>`. |
 | P3 | Search for `MUSB HDRC host driver`/`VBUS_ERROR in a_wait_vrise` was case-sensitive | All searches now use `grep -Ei` (case-insensitive). |
+
+### 1.0.3 (completed 2026-12-31)
+
+No blocking findings (0 P1); 1 P2 + 2 P3 handled:
+
+| Sev | Finding | Handling |
+|---|---|---|
+| P2 | `MUSB_MODO_HOST` did not require UDC `not attached` although the text/docs claimed it: `VBUS_ERROR` + UDC `configured` + umtprd dead produced a false host P1 pointing to the PH8/DT patch | `analyze.sh` now requires a snapshot with `musb_host_log=1` and UDC `not attached`, no OK snapshot and no snapshot with UDC `configured`/`attached`; the "MUSB em modo host" note only appears with UDC `not attached`; `issue.sh` only prints the host evidence when the finding exists. New regression test with `VBUS_ERROR` + UDC `configured` + umtprd stopped expects `UMTPRD_PARADO`, no `MUSB_MODO_HOST`. |
+| P3 | `issue.sh` fallback for empty evidence still printed the old "MUSB HDRC host driver / VBUS_ERROR in a_wait_vrise" criterion | Fallback now lists only `VBUS_ERROR in a_wait_vrise` (and only when `MUSB_MODO_HOST` exists). |
+| P3 | The new 1.0.3 test covered only dmesg; the `/var/log/messages` branch changed in `collect.sh` had no test | Added two tests: host-driver line alone in `/var/log/messages` (no `VBUS_ERROR`) does not report `MUSB_MODO_HOST`; `VBUS_ERROR` only in `/var/log/messages` does report it (24 scenarios). |
 
 ## Not verified on real hardware (explicit pending items)
 

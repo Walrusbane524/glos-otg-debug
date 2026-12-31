@@ -61,8 +61,8 @@ MUSB_HOST_EV=$(getf "$FIRST_FACTS" musb_host_evidence)
     printf -- '- Saved USB mode (/etc/player-flags/usb-mode): %s\n' "${FLAG:-unknown}"
     printf -- '- UDC: %s (state=%s, bound gadget UDC=%s)\n' "${UDC:-none}" "${UDC_STATE:--}" "${GADGET_UDC:--}"
     printf -- '- USB power supply online: %s\n' "${ONLINE:--}"
-    if [ "$MUSB_HOST" = 1 ]; then
-        printf -- '- MUSB host-mode evidence in kernel log: `%s`\n' "${MUSB_HOST_EV:-MUSB HDRC host driver / VBUS_ERROR in a_wait_vrise}"
+    if [ "$MUSB_HOST" = 1 ] && awk -F '\t' '$1 == "MUSB_MODO_HOST" {f = 1} END {exit !f}' "$FINDINGS" 2>/dev/null; then
+        printf -- '- MUSB host-mode evidence in kernel log: `%s`\n' "${MUSB_HOST_EV:-VBUS_ERROR in a_wait_vrise}"
     fi
     if [ -n "$DMESG_PROBE" ]; then
         printf -- '- dmesg probe/error line: `%s`\n' "$DMESG_PROBE"

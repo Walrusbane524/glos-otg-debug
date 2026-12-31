@@ -56,8 +56,10 @@ LIMITS
   data cable on the OTG port; a USB-C to USB-C cable often does not work on
   GA36-MB/R36S.
 - If MUSB_MODO_HOST appears, the OTG controller stayed stuck in host mode
-  (on A33 the DT lacks PH8 configured with bias-pull-up); it is not a cable
-  failure, and MTP/network never attach while MUSB is in host mode.
+  (kernel log has VBUS_ERROR in a_wait_vrise, UDC is "not attached" and no
+  snapshot succeeded or reached configured; on A33 the DT lacks PH8
+  configured with bias-pull-up). It is not a cable failure, and MTP/network
+  never attach while MUSB is in host mode.
 - REDE_OK requires usb0 with carrier, IP 192.168.36.1, udhcpd and dropbear
   (port 22), as in the current goodluckOS; check the NCM driver on the PC if
   the link does not come up (REDE_SEM_CARRIER).
