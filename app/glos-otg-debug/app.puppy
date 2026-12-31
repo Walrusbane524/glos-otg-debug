@@ -1,0 +1,12 @@
+# glos-otg-debug para goodluckOS - manifesto do App Installer.
+# SPDX-License-Identifier: GPL-2.0-only
+# Copyright (C) 2026 Guilherme de Menezes Furtado
+# Formato: docs/making-apps.md do goodluckOS (App Installer, PR #103).
+# O launcher executa COMMAND na pasta do app, como player; TERMINAL=1 recebe o console.
+[ENTRY]
+NAME=OTG Debug
+DESCRIPTION=Diagnose MTP and USB network (OTG) and save a log
+COMMAND=sh run.sh
+ICON=icon.png
+VERSION=1.0.0
+TERMINAL=1

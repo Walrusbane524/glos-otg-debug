@@ -1,0 +1,51 @@
+goodluckOS OTG Debug - diagnostico de MTP e rede USB no R36S
+============================================================
+
+O QUE FAZ
+- Coleta o estado do USB OTG (hardware/device tree, PMIC, UDC, gadget,
+  FunctionFS/umtprd, usb0, udhcpd, dropbear, scripts e logs).
+- Em modo ativo, testa os dois modos com usb-mode.sh (MTP e rede USB),
+  espera o PC enumerar e restaura o modo inicial.
+- Gera um diagnostico em portugues, um log completo e um rascunho de issue
+  em ingles. Nada e enviado pela rede.
+
+COMO INSTALAR
+1. Copie glos-otg-debug.zip para a pasta HOME/apps do cartao (sem extrair).
+2. No R36S: System > App Installer > aba de zips > glos-otg-debug.zip.
+3. O app aparece na linha Apps do launcher como "OTG Debug".
+
+COMO USAR
+1. Conecte o cabo de dados da porta OTG (USB-C) do R36S ao PC.
+2. Abra OTG Debug. O teste leva cerca de 30 segundos e nao pede interacao.
+3. START+SELECT fecha o app; espere a contagem ou pressione START+SELECT
+   apenas depois que o log aparecer na tela.
+
+ONDE FICA O LOG (facil de copiar pelo leitor de cartao)
+- HOME/glos-otg-debug/latest.txt  -> relatorio + log bruto completo
+- HOME/glos-otg-debug/issue.md    -> rascunho de issue em ingles
+- HOME/glos-otg-debug/history/    -> ultimos 20 logs
+Desligue o R36S, remova o cartao, abra a particao HOME no PC e copie a pasta
+glos-otg-debug. Nao precisa de MTP nem de rede funcionando.
+
+O QUE FAZER COM O RESULTADO
+- Leia a secao "Causas provaveis" no latest.txt.
+- Preencha a checklist do PC no issue.md (lsusb/ip no Linux, Gerenciador de
+  Dispositivos no Windows) e anexe o latest.txt ao abrir a issue em
+  https://github.com/CodeZombie/goodluckOS/issues
+
+OPCOES AVANCADAS (console serial/SSH, como player ou root)
+  sh run.sh --passive          so coleta o estado atual, sem trocar de modo
+  sh run.sh --no-wait          sai imediatamente no fim
+  sh run.sh --wait 0           idem
+  sh run.sh --out /caminho     outra pasta de saida
+  sh run.sh --help             todas as opcoes
+
+LIMITES
+- O R36S nao consegue ver o outro lado do cabo: o log cobre o lado do
+  dispositivo. A checklist do PC e necessaria para fechar o diagnostico.
+- O app nao altera kernel, DT ou arquivos do sistema; so le e chama
+  usb-mode.sh (via doas) para alternar o modo USB.
+- Se o teste for interrompido no meio, confira System Settings > USB e
+  reaplique o modo desejado.
+
+Licenca: GPL-2.0-only (veja LICENSE).
